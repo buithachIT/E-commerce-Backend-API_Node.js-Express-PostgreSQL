@@ -1,8 +1,9 @@
 name: Deploy production
 
+# Manual only while there is no VPS. To deploy on every push again, add:
+#   push:
+#     branches: [main, master]
 on:
-  push:
-    branches: [main, master]
   workflow_dispatch: # manual run from GitHub Actions UI
 
 concurrency:
