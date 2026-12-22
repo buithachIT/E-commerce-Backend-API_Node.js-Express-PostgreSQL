@@ -6,7 +6,7 @@ const options = {
   definition: {
     openapi: "3.0.3",
     info: {
-      title: "E-commerce Backend API - BuiThachh",
+      title: "E-commerce Backend API - BuiThach",
       version: "1.0.0",
       description:
         "REST API for e-commerce: auth (login, forgot password, email verification), products, cart, vouchers, checkout review. All routes except /api-docs require header `x-api-key`. Protected routes also need `authorization` + `x-client-id`.",
@@ -43,7 +43,8 @@ const options = {
           type: "apiKey",
           in: "header",
           name: "x-client-id",
-          description: "User/shop id (metadata.clientId hoặc user.id sau login)",
+          description:
+            "User/shop id (metadata.clientId hoặc user.id sau login)",
         },
         RefreshTokenAuth: {
           type: "apiKey",
@@ -94,7 +95,11 @@ const options = {
     },
     security: [{ ApiKeyAuth: [] }],
     tags: [
-      { name: "Access", description: "Auth: signup, login, logout, forgot password, email verification" },
+      {
+        name: "Access",
+        description:
+          "Auth: signup, login, logout, forgot password, email verification",
+      },
       { name: "Product", description: "Sản phẩm shop" },
       { name: "Cart", description: "Giỏ hàng user" },
       { name: "Checkout", description: "Xem lại đơn trước khi đặt" },
@@ -202,7 +207,9 @@ const options = {
               },
             },
           },
-          responses: { 200: { description: "Reset email sent if account exists" } },
+          responses: {
+            200: { description: "Reset email sent if account exists" },
+          },
         },
       },
       "/v1/api/shop/reset-password": {
@@ -533,7 +540,8 @@ const options = {
       "/v1/api/checkout/review": {
         post: {
           tags: ["Checkout"],
-          summary: "Review đơn hàng trước khi đặt (chưa trừ kho / chưa tạo order)",
+          summary:
+            "Review đơn hàng trước khi đặt (chưa trừ kho / chưa tạo order)",
           security: [{ ApiKeyAuth: [] }, { BearerAuth: [] }, { ClientId: [] }],
           requestBody: {
             required: true,
@@ -607,7 +615,8 @@ const options = {
       "/v1/api/checkout/order": {
         post: {
           tags: ["Checkout"],
-          summary: "Đặt hàng (1 shop = 1 order, trừ kho + snapshot trong 1 transaction)",
+          summary:
+            "Đặt hàng (1 shop = 1 order, trừ kho + snapshot trong 1 transaction)",
           description:
             "Gọi lại checkout review (server tính giá), rồi trong 1 Postgres transaction: " +
             "FOR UPDATE trừ `products` + `inventories`, INSERT `orders`/`order_items`, " +
@@ -688,7 +697,8 @@ const options = {
           },
           responses: {
             200: {
-              description: "checkout_order + orders[] (mỗi shop một order + items)",
+              description:
+                "checkout_order + orders[] (mỗi shop một order + items)",
             },
             400: { description: "Stock / cart / validation error" },
           },
@@ -724,7 +734,10 @@ const options = {
                     },
                     value: { type: "number" },
                     max_value: { type: "number" },
-                    max_uses: { type: "integer", description: "0 = không giới hạn" },
+                    max_uses: {
+                      type: "integer",
+                      description: "0 = không giới hạn",
+                    },
                     max_uses_per_user: { type: "integer" },
                     min_order_value: { type: "number" },
                     start_date: { type: "string", format: "date-time" },
