@@ -21,21 +21,6 @@ const {
 const DiscountService = require("./discount.service");
 
 class CheckoutService {
-  /*
-    Payload:
-    {
-      cartId,
-      userId,
-      shop_order_ids: [
-        {
-          shopId,
-          shop_discounts: [{ code }],
-          item_products: [{ productId, quantity }]
-        }
-      ]
-    }
-  */
-
   static async #buildCheckedProducts({
     cartId,
     shopId,

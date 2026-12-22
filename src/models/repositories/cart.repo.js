@@ -10,7 +10,6 @@ const getOrCreateCartId = async (userId) => {
   );
   if (active.rows[0]) return active.rows[0].id;
 
-  // cart_userid is UNIQUE — reactivate completed/failed cart for next purchase
   const reactivated = await pool.query(
     `UPDATE cart
      SET cart_state = 'active', updated_at = NOW()

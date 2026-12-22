@@ -25,10 +25,6 @@ const insertInventory = async ({
   return result.rows[0];
 };
 
-/**
- * Deduct stock inside an existing transaction (products + inventories).
- * Uses SELECT ... FOR UPDATE for concurrency safety.
- */
 const deductStock = async (client, { productId, quantity }) => {
   const numQuantity = Number(quantity);
   if (!productId || numQuantity <= 0) {
@@ -93,9 +89,6 @@ const deductStock = async (client, { productId, quantity }) => {
   };
 };
 
-/**
- * Legacy helper (own transaction). Prefer deductStock(client, ...) in place-order.
- */
 const reservationInventory = async ({ productId, quantity, quatity, cartId }) => {
   const qty = quantity ?? quatity;
   return runInTransaction(pool, async (client) => {

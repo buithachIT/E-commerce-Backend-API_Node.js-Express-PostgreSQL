@@ -130,6 +130,7 @@ const checkDiscountCodeExists = async (code, shopId) => {
   return result.rows.length > 0 ? result.rows[0] : null;
 };
 
+// Gọi trong place-order TX: +1 lần dùng voucher + ghi userId vào mảng users_used
 const incrementDiscountUsage = async (client, { code, shopId, userId }) => {
   const result = await client.query(
     `UPDATE discounts
