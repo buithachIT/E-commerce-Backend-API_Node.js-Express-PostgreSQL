@@ -19,12 +19,12 @@ Phase 1 hoàn thiện auth **email/password + JWT** (chưa có OAuth Google/GitH
 
 ## Prerequisites
 
-1. PostgreSQL đã có schema (hoặc chạy full `docs/shopee_clone_db.sql`).
+1. PostgreSQL đã có schema (hoặc chạy full `docs/schema.sql`).
 2. Migration email columns (DB cũ):
 
 ```bash
 # Local
-psql -U postgres -d shopee_clone -f docs/migrations/001_account_email_auth.sql
+psql -U postgres -d ecommerce -f docs/migrations/001_account_email_auth.sql
 
 # VPS (Docker)
 docker compose --env-file .env -f docker-compose.prod.yml exec -T postgres \
@@ -46,7 +46,7 @@ APP_URL=http://localhost:3055
 
 Nếu SMTP còn placeholder / thiếu → mail **không gửi**; token được **in ra console** server (`[MailService] SMTP not configured`).
 
-4. Mọi route `/v1/api/*` cần header `x-api-key` (seed trong `docs/shopee_clone_db.sql`).
+4. Mọi route `/v1/api/*` cần header `x-api-key` (seed trong `docs/schema.sql`).
 
 Swagger: [http://localhost:3055/api-docs](http://localhost:3055/api-docs)
 

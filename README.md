@@ -104,8 +104,8 @@ See also: [Deploy & CI/CD](docs/DEPLOY.md) — Cloudflare + **Nginx Proxy Manage
 ### 1. Clone & install
 
 ```bash
-git clone <repo-url>
-cd shopee-clone
+git clone https://github.com/buithachIT/E-commerce-Backend-API_Node.js-Express-PostgreSQL.git
+cd E-commerce-Backend-API_Node.js-Express-PostgreSQL
 npm install
 ```
 
@@ -121,7 +121,7 @@ DEV_DB_HOST=localhost
 DEV_DB_PORT=5432
 DEV_DB_USER=postgres
 DEV_DB_PASSWORD=your_password
-DEV_DB_NAME=shopee_clone
+DEV_DB_NAME=ecommerce
 
 # Email (forgot password & verification)
 SMTP_HOST=smtp.gmail.com
@@ -133,15 +133,15 @@ MAIL_FROM=noreply@yourapp.com
 APP_URL=http://localhost:3055
 ```
 
-> All `/v1/api/*` routes require a valid `x-api-key` header. Seed an API key via `docs/shopee_clone_db.sql`.
+> All `/v1/api/*` routes require a valid `x-api-key` header. Seed an API key via `docs/schema.sql`.
 
 ### 3. Initialize database
 
 ```bash
-psql -U postgres -d shopee_clone -f docs/shopee_clone_db.sql
+psql -U postgres -d ecommerce -f docs/schema.sql
 ```
 
-See also: `docs/shopee_clone_db.sql`, `docs/database_schema.dbml`.
+See also: `docs/schema.sql`, `docs/architecture_db.md`.
 
 ### 4. Run the server
 
@@ -227,7 +227,7 @@ Sample requests: `src/postman/access.post.http`
 | `docs/DEPLOY.md` | Deploy VPS + NPM + Cloudflare |
 | `docs/CI_CD_EXPLAINED.md` | How CI/CD workflows work (explained) |
 | `docs/migrations/001_account_email_auth.sql` | Migration: email verify + reset columns |
-| `docs/shopee_clone_db.sql` | PostgreSQL schema |
+| `docs/schema.sql` | PostgreSQL schema |
 | `docs/requirements.md` | Business requirements |
 | `docs/architecture_db.md` | Why SQL over NoSQL |
 | `docs/jwt-middleware.md` | JWT middleware notes |

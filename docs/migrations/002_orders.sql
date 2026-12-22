@@ -1,5 +1,5 @@
 -- Run once on existing databases (local / VPS)
--- Model B: 1 shop = 1 order (Shopee-style order entity)
+-- Model B: 1 shop = 1 order (marketplace-style order entity)
 -- Requires: accounts, cart, products tables already exist
 -- Requires: gen_random_uuid() (PostgreSQL 13+ or pgcrypto)
 

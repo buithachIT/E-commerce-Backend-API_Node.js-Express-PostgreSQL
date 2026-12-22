@@ -9,7 +9,7 @@ services:
       POSTGRES_DB: ${PROD_DB_NAME}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./docs/shopee_clone_db.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./docs/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
     expose:
       - "5432"
     healthcheck:

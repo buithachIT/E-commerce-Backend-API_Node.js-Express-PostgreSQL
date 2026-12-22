@@ -6,17 +6,17 @@ services:
     environment:
       POSTGRES_USER: ${DEV_DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:-postgres}
-      POSTGRES_DB: ${DEV_DB_NAME:-shopee_clone}
+      POSTGRES_DB: ${DEV_DB_NAME:-ecommerce}
     ports:
       - "${DEV_DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./docs/shopee_clone_db.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./docs/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "pg_isready -U ${DEV_DB_USER:-postgres} -d ${DEV_DB_NAME:-shopee_clone}",
+          "pg_isready -U ${DEV_DB_USER:-postgres} -d ${DEV_DB_NAME:-ecommerce}",
         ]
       interval: 5s
       timeout: 5s
@@ -40,12 +40,12 @@ services:
       DEV_DB_PORT: 5432
       DEV_DB_USER: ${DEV_DB_USER:-postgres}
       DEV_DB_PASSWORD: ${DEV_DB_PASSWORD:-postgres}
-      DEV_DB_NAME: ${DEV_DB_NAME:-shopee_clone}
+      DEV_DB_NAME: ${DEV_DB_NAME:-ecommerce}
       PROD_DB_HOST: postgres
       PROD_DB_PORT: 5432
       PROD_DB_USER: ${PROD_DB_USER:-postgres}
       PROD_DB_PASSWORD: ${PROD_DB_PASSWORD:-postgres}
-      PROD_DB_NAME: ${PROD_DB_NAME:-shopee_clone}
+      PROD_DB_NAME: ${PROD_DB_NAME:-ecommerce}
     depends_on:
       postgres:
         condition: service_healthy
