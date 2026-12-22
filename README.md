@@ -1,8 +1,8 @@
 # E-commerce Backend API
 
-A RESTful backend for e-commerce workflows built with **Node.js, Express, and PostgreSQL**. The project uses a layered architecture and covers core domain features: authentication, products, cart, vouchers, and checkout review.
+A RESTful backend for e-commerce workflows built with **Node.js, Express, and PostgreSQL**. The project uses a layered architecture and covers core domain features: authentication, products, cart, vouchers, and checkout with order placement.
 
-> **Note:** This is a learning/portfolio project. It is not a full production marketplace (order placement, payment gateway, and shipping are still in progress).
+> **Note:** This is a learning/portfolio project. It is not a full production marketplace (payment gateway, shipping, and order management are not implemented yet).
 
 ---
 
@@ -55,7 +55,7 @@ A RESTful backend for e-commerce workflows built with **Node.js, Express, and Po
 - [x] `orderByUser`: create order + deduct stock + complete cart (single transaction)
 - [ ] Redis lock + inventory reservation
 - [x] Unit tests (Jest — stock deduct, order repo, checkout review)
-- [x] Deploy to VPS (see [docs/DEPLOY.md](docs/DEPLOY.md))
+- [x] Docker + GitHub Actions deployment to a VPS (see [docs/DEPLOY.md](docs/DEPLOY.md)) — no live demo at the moment
 
 ---
 
@@ -94,7 +94,7 @@ Request flow: **Route → Controller → Service → Repository → PostgreSQL**
 
 ## Getting started
 
-See also: [Deploy & CI/CD](docs/DEPLOY.md) — Cloudflare + **Nginx Proxy Manager** + VPS (`api-ecommerce.nasbui.site`).
+See also: [Deploy & CI/CD](docs/DEPLOY.md) — Cloudflare + **Nginx Proxy Manager** + VPS. There is no live demo at the moment; run the project locally with the steps below.
 
 ### Prerequisites
 - Node.js 18+

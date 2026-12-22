@@ -1,5 +1,7 @@
 # Hiểu CI/CD trong project này
 
+> **Trạng thái:** hiện chưa có VPS, workflow deploy tạm chỉ chạy bằng tay. Các đoạn nói về tự động deploy khi push mô tả cấu hình ban đầu.
+
 Tài liệu giải thích **cách GitHub Actions hoạt động** với E-commerce Backend API — từ lúc bạn `git push` đến khi code chạy trên VPS `api-ecommerce.nasbui.site`.
 
 ---

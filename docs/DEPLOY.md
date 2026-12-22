@@ -1,4 +1,6 @@
 # Deploy & CI/CD — api-ecommerce.nasbui.site
+
+> **Trạng thái:** hiện chưa có VPS nên các link bên dưới không hoạt động. Workflow deploy chỉ chạy bằng tay (Actions → Deploy production → Run workflow).
 # Stack: Cloudflare + Nginx Proxy Manager (NPM) + Docker Compose
 
 ## Architecture
