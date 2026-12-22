@@ -5,7 +5,7 @@ const {
   BadRequestError,
   AuthFailureError,
   NotFoundError,
-} = require("../src/core/error.response");
+} = require("../../../src/core/error.response");
 
 describe("error.response", () => {
   test("BadRequestError defaults to 400", () => {

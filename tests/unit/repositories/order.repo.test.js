@@ -3,7 +3,7 @@
 const {
   createOrder,
   createOrderItems,
-} = require("../src/models/repositories/order.repo");
+} = require("../../../src/models/repositories/order.repo");
 
 describe("order.repo", () => {
   let client;

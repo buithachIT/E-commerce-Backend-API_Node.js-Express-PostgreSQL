@@ -151,6 +151,8 @@ npm run dev
 
 # Unit tests (no DB required — mocked)
 npm test
+npm run test:watch      # re-run on save
+npm run test:coverage   # coverage report
 
 # Production
 npm start

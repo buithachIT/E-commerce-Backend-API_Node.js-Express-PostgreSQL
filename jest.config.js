@@ -4,4 +4,6 @@ module.exports = {
   testMatch: ["**/tests/**/*.test.js"],
   clearMocks: true,
   verbose: true,
+  // Count untested files too, so the coverage number is honest
+  collectCoverageFrom: ["src/{auth,core,helpers,services,models}/**/*.js"],
 };

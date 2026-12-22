@@ -1,40 +1,40 @@
 "use strict";
 
-jest.mock("../src/dbs/init.postgres", () => ({ pool: { query: jest.fn() } }));
-jest.mock("../src/helpers/async-handler", () => ({
+jest.mock("../../../src/dbs/init.postgres", () => ({ pool: { query: jest.fn() } }));
+jest.mock("../../../src/helpers/async-handler", () => ({
   runInTransaction: jest.fn(async (_pool, fn) => fn({ query: jest.fn() })),
 }));
-jest.mock("../src/models/repositories/cart.repo", () => ({
+jest.mock("../../../src/models/repositories/cart.repo", () => ({
   findActiveCartByIdAndUser: jest.fn(),
   getCartItemsByProductIds: jest.fn(),
   deleteCartItemsByProductIds: jest.fn(),
   markCartCompletedIfEmpty: jest.fn(),
 }));
-jest.mock("../src/models/repositories/product.repo", () => ({
+jest.mock("../../../src/models/repositories/product.repo", () => ({
   getProductsByIds: jest.fn(),
 }));
-jest.mock("../src/models/repositories/inventory.repo", () => ({
+jest.mock("../../../src/models/repositories/inventory.repo", () => ({
   deductStock: jest.fn(),
 }));
-jest.mock("../src/models/repositories/order.repo", () => ({
+jest.mock("../../../src/models/repositories/order.repo", () => ({
   createOrder: jest.fn(),
   createOrderItems: jest.fn(),
 }));
-jest.mock("../src/models/repositories/discount.repo", () => ({
+jest.mock("../../../src/models/repositories/discount.repo", () => ({
   incrementDiscountUsage: jest.fn(),
 }));
-jest.mock("../src/services/discount.service", () => ({
+jest.mock("../../../src/services/discount.service", () => ({
   getDiscountAmount: jest.fn(),
 }));
 
-const CheckoutService = require("../src/services/checkout.service");
+const CheckoutService = require("../../../src/services/checkout.service");
 const {
   findActiveCartByIdAndUser,
   getCartItemsByProductIds,
-} = require("../src/models/repositories/cart.repo");
-const { getProductsByIds } = require("../src/models/repositories/product.repo");
-const DiscountService = require("../src/services/discount.service");
-const { BadRequestError, NotFoundError } = require("../src/core/error.response");
+} = require("../../../src/models/repositories/cart.repo");
+const { getProductsByIds } = require("../../../src/models/repositories/product.repo");
+const DiscountService = require("../../../src/services/discount.service");
+const { BadRequestError, NotFoundError } = require("../../../src/core/error.response");
 
 const PRODUCT_ID = "22222222-2222-2222-2222-222222222222";
 

@@ -33,3 +33,6 @@ temp/
 
 # OS
 Thumbs.db
+
+# Test coverage
+coverage/

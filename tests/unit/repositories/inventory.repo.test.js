@@ -1,17 +1,17 @@
 "use strict";
 
-jest.mock("../src/dbs/init.postgres", () => ({ pool: {} }));
-jest.mock("../src/helpers/async-handler", () => ({
+jest.mock("../../../src/dbs/init.postgres", () => ({ pool: {} }));
+jest.mock("../../../src/helpers/async-handler", () => ({
   runInTransaction: jest.fn(),
 }));
 
 const {
   deductStock,
-} = require("../src/models/repositories/inventory.repo");
+} = require("../../../src/models/repositories/inventory.repo");
 const {
   BadRequestError,
   NotFoundError,
-} = require("../src/core/error.response");
+} = require("../../../src/core/error.response");
 
 const PRODUCT_ID = "11111111-1111-1111-1111-111111111111";
 
