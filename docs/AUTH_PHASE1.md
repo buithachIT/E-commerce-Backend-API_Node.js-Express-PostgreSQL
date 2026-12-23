@@ -84,10 +84,17 @@ Content-Type: application/json
 x-api-key: <API_KEY>
 
 {
+  "user_name": "Thạch Bùi Store",
   "email": "you@gmail.com",
   "password": "secret123"
 }
 ```
+
+`user_name` là tên shop hiển thị công khai: 3–50 ký tự, không trùng (không phân biệt hoa thường). Trùng → 409.
+
+Form đăng ký check tên khi user đang gõ (nên debounce 300–500ms):
+
+`GET /v1/api/shop/check-user-name?user_name=...` → `{ user_name, available }`, sai định dạng → 400.
 
 Response (ý): `userId`, `account` (`email_verified: false`), không có `tokens`.
 

@@ -181,6 +181,7 @@ After starting the server:
 
 | Method | Path | Description |
 |--------|------|-------------|
+| GET | `/v1/api/shop/check-user-name` | Check if a user name is available |
 | POST | `/v1/api/shop/signup` | Register |
 | POST | `/v1/api/shop/signin` | Login |
 | POST | `/v1/api/shop/logout` | Logout |

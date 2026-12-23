@@ -31,6 +31,13 @@ class AccessController {
     });
   };
 
+  checkUserName = async (req, res, next) => {
+    OK.send(res, {
+      message: "Check user name successfully!",
+      metadata: await AccessService.checkUserName(req.query),
+    });
+  };
+
   signUp = async (req, res, next) => {
     CREATED.send(res, {
       message: "Register account successfully!",

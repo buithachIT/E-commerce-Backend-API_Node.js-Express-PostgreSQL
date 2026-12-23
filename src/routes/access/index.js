@@ -7,6 +7,10 @@ const { asyncHandler } = require("../../helpers/async-handler");
 const { authenticationV2 } = require("../../auth/auth-utils");
 
 // Public auth routes
+router.get(
+  "/shop/check-user-name",
+  asyncHandler(accessController.checkUserName),
+);
 router.post("/shop/signup", asyncHandler(accessController.signUp));
 router.post("/shop/signin", asyncHandler(accessController.login));
 router.post("/shop/verify-email", asyncHandler(accessController.verifyEmail));

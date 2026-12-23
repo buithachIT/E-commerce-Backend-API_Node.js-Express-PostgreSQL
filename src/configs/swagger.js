@@ -106,6 +106,27 @@ const options = {
       { name: "Discount", description: "Mã giảm giá" },
     ],
     paths: {
+      "/v1/api/shop/check-user-name": {
+        get: {
+          tags: ["Access"],
+          summary: "Kiểm tra user_name còn dùng được không",
+          description:
+            "Gọi khi user đang gõ ở form đăng ký (nên debounce 300-500ms). Không phân biệt hoa thường.",
+          parameters: [
+            {
+              in: "query",
+              name: "user_name",
+              required: true,
+              schema: { type: "string", minLength: 3, maxLength: 50 },
+              example: "Thạch Bùi Store",
+            },
+          ],
+          responses: {
+            200: { description: "Trả { user_name, available }" },
+            400: { description: "user_name sai định dạng" },
+          },
+        },
+      },
       "/v1/api/shop/signup": {
         post: {
           tags: ["Access"],
@@ -116,19 +137,25 @@ const options = {
               "application/json": {
                 schema: {
                   type: "object",
-                  required: ["name", "email", "password"],
+                  required: ["user_name", "email", "password"],
                   properties: {
-                    name: { type: "string" },
+                    user_name: {
+                      type: "string",
+                      minLength: 3,
+                      maxLength: 50,
+                      example: "Thạch Bùi Store",
+                    },
                     email: { type: "string", format: "email" },
-                    password: { type: "string" },
+                    password: { type: "string", minLength: 6 },
                   },
                 },
               },
             },
           },
           responses: {
-            200: { description: "Đăng ký thành công" },
-            403: { description: "Email đã tồn tại / lỗi validate" },
+            201: { description: "Đăng ký thành công" },
+            400: { description: "Email đã tồn tại / lỗi validate" },
+            409: { description: "user_name đã có người dùng" },
           },
         },
       },
