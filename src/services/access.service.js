@@ -24,6 +24,21 @@ const createRawToken = () => crypto.randomBytes(32).toString("hex");
 const GENERIC_EMAIL_MESSAGE =
   "If an account with that email exists, we have sent further instructions.";
 
+const EMAIL_MAX = 254;
+const EMAIL_PATTERN = /^[^\s@,;:<>()"]+@[^\s@.,;:<>()"]+(\.[^\s@.,;:<>()"]+)+$/;
+
+// Emails are stored in lowercase, so every lookup must go through here
+const parseEmail = (value) => {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new BadRequestError("Email is required!");
+  }
+  const email = value.trim().toLowerCase();
+  if (email.length > EMAIL_MAX || !EMAIL_PATTERN.test(email)) {
+    throw new BadRequestError("Invalid email!");
+  }
+  return email;
+};
+
 const USER_NAME_MIN = 3;
 const USER_NAME_MAX = 50;
 const USER_NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._&'-]*$/u;
@@ -49,7 +64,9 @@ const parseUserName = (value) => {
 
 class AccessService {
   static refreshToken = async ({ refreshToken, user, keyStore }) => {
-    const { userId, email } = user;
+    const { userId } = user;
+    // Tokens issued before emails were normalized may hold uppercase letters
+    const email = parseEmail(user.email);
     const usedTokens = keyStore.refresh_tokens_used || [];
     if (usedTokens.includes(refreshToken)) {
       await KeyTokenService.removeKeyById(keyStore.id);
@@ -83,7 +100,8 @@ class AccessService {
     return KeyTokenService.removeKeyById(keyStore.id);
   };
 
-  static login = async ({ email, password }) => {
+  static login = async ({ email: rawEmail, password }) => {
+    const email = parseEmail(rawEmail);
     const foundUser = await findByEmail({
       email,
       select: [
@@ -145,14 +163,15 @@ class AccessService {
     };
   };
 
-  static signUp = async ({ email, password, user_name }) => {
-    if (!email || !password) {
+  static signUp = async ({ email: rawEmail, password, user_name }) => {
+    if (!rawEmail || !password) {
       throw new BadRequestError("Email and password are required!");
     }
     if (password.length < 6) {
       throw new BadRequestError("Password must be at least 6 characters!");
     }
 
+    const email = parseEmail(rawEmail);
     const userName = parseUserName(user_name);
 
     const checkEmailResult = await pool.query(
@@ -249,8 +268,8 @@ class AccessService {
     return { email: account.email, email_verified: true };
   };
 
-  static resendVerification = async ({ email }) => {
-    if (!email) throw new BadRequestError("Email is required!");
+  static resendVerification = async ({ email: rawEmail }) => {
+    const email = parseEmail(rawEmail);
 
     const foundUser = await findByEmail({
       email,
@@ -279,8 +298,8 @@ class AccessService {
     return { message: GENERIC_EMAIL_MESSAGE };
   };
 
-  static forgotPassword = async ({ email }) => {
-    if (!email) throw new BadRequestError("Email is required!");
+  static forgotPassword = async ({ email: rawEmail }) => {
+    const email = parseEmail(rawEmail);
 
     const foundUser = await findByEmail({
       email,

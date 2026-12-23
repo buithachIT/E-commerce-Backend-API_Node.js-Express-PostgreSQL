@@ -5,6 +5,7 @@ jest.mock("../../../src/dbs/init.postgres", () => ({
 }));
 jest.mock("../../../src/services/mail.service", () => ({
   sendVerifyEmail: jest.fn(),
+  sendResetPasswordEmail: jest.fn(),
 }));
 jest.mock("../../../src/services/key-token.service", () => ({}));
 jest.mock("bcrypt", () => ({ hash: jest.fn().mockResolvedValue("hashed") }));
@@ -114,4 +115,63 @@ describe("AccessService.signUp", () => {
     mockDb({ insertError });
     await expect(AccessService.signUp(INPUT)).rejects.toBe(insertError);
   });
+});
+
+describe("AccessService email handling", () => {
+  const RAW_EMAIL = "  Seller@Test.Local ";
+
+  test("signUp stores and mails the normalized email", async () => {
+    await AccessService.signUp({ ...INPUT, email: RAW_EMAIL });
+    expect(insertCall()[1][0]).toBe(INPUT.email);
+    expect(MailService.sendVerifyEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: INPUT.email }),
+    );
+  });
+
+  test("login looks up the normalized email", async () => {
+    await expect(
+      AccessService.login({ email: RAW_EMAIL, password: "secret123" }),
+    ).rejects.toThrow("Shop not registered!");
+    expect(pool.query.mock.calls[0][1]).toEqual([INPUT.email]);
+  });
+
+  test.each(["resendVerification", "forgotPassword"])(
+    "%s looks up the normalized email",
+    async (method) => {
+      await AccessService[method]({ email: RAW_EMAIL });
+      expect(pool.query.mock.calls[0][1]).toEqual([INPUT.email]);
+    },
+  );
+
+  test("refreshToken accepts a token that holds an old uppercase email", async () => {
+    await expect(
+      AccessService.refreshToken({
+        refreshToken: "rt",
+        user: { userId: 7, email: "Seller@Test.Local" },
+        keyStore: { id: 1, refresh_token: "rt", refresh_tokens_used: [] },
+      }),
+    ).rejects.toThrow("Shop not registered!");
+    expect(pool.query.mock.calls[0][1]).toEqual([INPUT.email]);
+  });
+
+  describe.each(["signUp", "login", "resendVerification", "forgotPassword"])(
+    "%s",
+    (method) => {
+      test.each([
+        [undefined],
+        ["abc"],
+        ["a@b"],
+        ["a b@test.local"],
+        ["a@test..local"],
+        ["a@test.local,b@test.local"],
+        [["a@test.local"]],
+        [`${"a".repeat(250)}@test.local`],
+      ])("rejects %j", async (email) => {
+        await expect(
+          AccessService[method]({ ...INPUT, email }),
+        ).rejects.toMatchObject({ status: 400 });
+        expect(pool.query).not.toHaveBeenCalled();
+      });
+    },
+  );
 });

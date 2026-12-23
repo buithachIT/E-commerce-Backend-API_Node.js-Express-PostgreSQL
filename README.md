@@ -228,6 +228,7 @@ Sample requests: `src/postman/access.post.http`
 | `docs/DEPLOY.md` | Deploy VPS + NPM + Cloudflare |
 | `docs/CI_CD_EXPLAINED.md` | How CI/CD workflows work (explained) |
 | `docs/migrations/001_account_email_auth.sql` | Migration: email verify + reset columns |
+| `docs/migrations/003_normalize_account_email.sql` | Migration: lowercase account emails |
 | `docs/schema.sql` | PostgreSQL schema |
 | `docs/requirements.md` | Business requirements |
 | `docs/architecture_db.md` | Why SQL over NoSQL |
