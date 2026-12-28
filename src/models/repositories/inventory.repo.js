@@ -17,7 +17,7 @@ const insertInventory = async ({
         inven_shop_id,
         inven_stock,
         inven_location
-      ) VALUES ($1, COALESCE($2, 'unKnow'), $3, $4)
+      ) VALUES ($1, $2, $3, COALESCE($4, 'unKnow'))
       RETURNING *
     `;
   const values = [inven_product_id, inven_shop_id, inven_stock, inven_location];

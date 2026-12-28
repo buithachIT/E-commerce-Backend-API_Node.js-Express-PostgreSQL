@@ -54,10 +54,22 @@ CREATE TABLE IF NOT EXISTS products (
     product_quantity INTEGER NOT NULL DEFAULT 0,       
     product_type VARCHAR(50) NOT NULL,                   
     product_shop INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,                       
+    product_slug TEXT,
+    product_ratings_average DECIMAL(2, 1) CHECK (product_ratings_average BETWEEN 1 AND 5),
+    is_draft BOOLEAN NOT NULL DEFAULT TRUE,
+    is_published BOOLEAN NOT NULL DEFAULT FALSE,
     
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+
+    -- Full-text search over name + description, kept up to date by Postgres
+    textsearchable_index_col TSVECTOR GENERATED ALWAYS AS (
+        to_tsvector('english', product_name || ' ' || COALESCE(product_description, ''))
+    ) STORED
 );
+
+CREATE INDEX IF NOT EXISTS idx_products_textsearch
+    ON products USING GIN (textsearchable_index_col);
 
 CREATE TABLE electronics_products (
     id UUID PRIMARY KEY,

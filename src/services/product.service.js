@@ -1,6 +1,6 @@
 "use strict ";
 
-const { BadRequestError } = require("../core/error.response");
+const { BadRequestError, NotFoundError } = require("../core/error.response");
 const { pool } = require("../dbs/init.postgres");
 const { v7: uuidv7 } = require("uuid");
 const slugify = require("slugify");
@@ -11,6 +11,7 @@ const {
   unPublishProductByShop,
   searchProductByUser,
   findAllProducts,
+  lockProductOfShop,
   updateProductRepo,
   updateElectronicsRepo,
   updateClothingRepo,
@@ -50,7 +51,6 @@ class ProductFactory {
     });
   }
   static async updateProduct(type, productId, payload) {
-    console.log("check", type, productId, payload);
     const productClass = ProductFactory.productRegistry[type];
     if (!productClass)
       throw new BadRequestError(`Invalid product type: ${type}`);
@@ -123,8 +123,8 @@ class Product {
     this.product_description = product_description;
     this.product_price = product_price;
     this.product_ratings_average = product_ratings_average;
-    this.is_draft = is_draft;
-    this.is_published = is_published;
+    this.is_draft = is_draft ?? true;
+    this.is_published = is_published ?? false;
     this.product_quantity = product_quantity;
     this.product_type = product_type;
     this.product_shop = product_shop;
@@ -177,9 +177,25 @@ class Product {
     }
     return result.rows[0];
   }
+  // Call first in every update transaction, before touching any table
+  async lockOwnProduct({ productId, payload, client }) {
+    const product = await lockProductOfShop({
+      productId,
+      productShop: payload.product_shop,
+      client,
+    });
+    // Same answer for "missing" and "not yours", so ids cannot be probed
+    if (!product) throw new NotFoundError("Product not found!");
+    return product;
+  }
   //update product
   async updateProduct({ productId, payload, client }) {
-    return await updateProductRepo({ productId, payload, client });
+    return await updateProductRepo({
+      productId,
+      productShop: payload.product_shop,
+      payload,
+      client,
+    });
   }
 }
 
@@ -217,6 +233,11 @@ class ElectronicsProduct extends Product {
   }
   async updateProduct({ productId, payload }) {
     return await runInTransaction(pool, async (client) => {
+      const currentProduct = await this.lockOwnProduct({
+        productId,
+        payload,
+        client,
+      });
       let updatedElectronics = null;
 
       if (payload.product_attributes) {
@@ -238,7 +259,7 @@ class ElectronicsProduct extends Product {
       }
 
       return {
-        ...updatedParent,
+        ...(updatedParent || currentProduct),
         product_attributes: updatedElectronics,
       };
     });
@@ -279,7 +300,11 @@ class ClothingProduct extends Product {
   }
   async updateProduct({ productId, payload }) {
     return await runInTransaction(pool, async (client) => {
-      console.log(productId, payload);
+      const currentProduct = await this.lockOwnProduct({
+        productId,
+        payload,
+        client,
+      });
       let updatedClothing = null;
 
       if (payload.product_attributes) {
@@ -303,7 +328,7 @@ class ClothingProduct extends Product {
       }
 
       return {
-        ...updatedParent,
+        ...(updatedParent || currentProduct),
         product_attributes: updatedClothing,
       };
     });

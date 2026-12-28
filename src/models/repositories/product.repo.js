@@ -5,7 +5,8 @@ const instancePostgres = require("../../dbs/init.postgres");
 const { BAD_REQUEST } = require("../../utils/status-codes.util");
 const pool = instancePostgres.pool || instancePostgres;
 const slugify = require("slugify");
-const ALLOWED_PRODUCT_COLUMNS = new Set([
+const SELECTABLE_PRODUCT_COLUMNS = new Set([
+  "id",
   "product_name",
   "product_thumb",
   "product_description",
@@ -14,6 +15,18 @@ const ALLOWED_PRODUCT_COLUMNS = new Set([
   "product_quantity",
   "product_type",
   "product_shop",
+  "is_draft",
+  "is_published",
+  "product_ratings_average",
+]);
+// id and product_shop are left out: a product never changes identity or owner
+const UPDATABLE_PRODUCT_COLUMNS = new Set([
+  "product_name",
+  "product_thumb",
+  "product_description",
+  "product_price",
+  "product_slug",
+  "product_quantity",
   "is_draft",
   "is_published",
   "product_ratings_average",
@@ -28,7 +41,21 @@ const findAllPublishedProductByShop = async ({ query, limit, skip }) => {
 const findAllDraftProductByShop = async ({ query, limit, skip }) => {
   return await queryProduct({ query, limit, skip });
 };
-const updateProductRepo = async ({ productId, payload, client }) => {
+// Returns null when the product does not exist or belongs to another shop
+const lockProductOfShop = async ({ productId, productShop, client }) => {
+  const result = await client.query(
+    "SELECT * FROM products WHERE id = $1 AND product_shop = $2 FOR UPDATE",
+    [productId, productShop],
+  );
+  return result.rows[0] || null;
+};
+
+const updateProductRepo = async ({
+  productId,
+  productShop,
+  payload,
+  client,
+}) => {
   const updateData = { ...payload };
 
   if (updateData.product_name) {
@@ -37,9 +64,7 @@ const updateProductRepo = async ({ productId, payload, client }) => {
 
   const keys = Object.keys(updateData).filter(
     (key) =>
-      key !== "product_type" &&
-      ALLOWED_PRODUCT_COLUMNS.has(key) &&
-      updateData[key] !== undefined,
+      UPDATABLE_PRODUCT_COLUMNS.has(key) && updateData[key] !== undefined,
   );
 
   if (keys.length === 0) return null;
@@ -49,13 +74,12 @@ const updateProductRepo = async ({ productId, payload, client }) => {
     .join(", ");
   const values = keys.map((key) => updateData[key]);
 
-  values.push(productId);
-  const idPlaceholder = `$${values.length}`;
+  values.push(productId, productShop);
 
   const querySql = `
     UPDATE products 
     SET ${setClause}, updated_at = NOW()
-    WHERE id = ${idPlaceholder}
+    WHERE id = $${values.length - 1} AND product_shop = $${values.length}
     RETURNING *;
   `;
 
@@ -128,7 +152,7 @@ const findAllProducts = async ({
   let selectColumns = "p.*";
   if (select.length > 0) {
     const safeFields = select
-      .filter((col) => ALLOWED_PRODUCT_COLUMNS.has(col))
+      .filter((col) => SELECTABLE_PRODUCT_COLUMNS.has(col))
       .map((col) => `p.${col}`);
 
     if (safeFields.length > 0) {
@@ -297,6 +321,7 @@ module.exports = {
   unPublishProductByShop,
   searchProductByUser,
   findAllProducts,
+  lockProductOfShop,
   updateProductRepo,
   updateElectronicsRepo,
   updateClothingRepo,

@@ -137,6 +137,14 @@ APP_URL=http://localhost:3055
 
 ### 3. Initialize database
 
+With Docker (creates the database and loads `docs/schema.sql` on first start):
+
+```bash
+docker compose up -d postgres
+```
+
+Or with your own PostgreSQL:
+
 ```bash
 psql -U postgres -d ecommerce -f docs/schema.sql
 ```
@@ -229,6 +237,7 @@ Sample requests: `src/postman/access.post.http`
 | `docs/CI_CD_EXPLAINED.md` | How CI/CD workflows work (explained) |
 | `docs/migrations/001_account_email_auth.sql` | Migration: email verify + reset columns |
 | `docs/migrations/003_normalize_account_email.sql` | Migration: lowercase account emails |
+| `docs/migrations/004_products_missing_columns.sql` | Migration: product slug, publish state, rating and search columns |
 | `docs/schema.sql` | PostgreSQL schema |
 | `docs/requirements.md` | Business requirements |
 | `docs/architecture_db.md` | Why SQL over NoSQL |

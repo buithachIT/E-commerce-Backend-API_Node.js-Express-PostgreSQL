@@ -80,7 +80,12 @@ class ProductController {
     });
   };
   findAllProduct = async (req, res, next) => {
-    const listProduct = await ProductFactory.findAllProducts(req.params);
+    const { limit, page, sort } = req.query;
+    const listProduct = await ProductFactory.findAllProducts({
+      limit,
+      page,
+      sort,
+    });
     OK.send(res, {
       message: "Get list findAllProduct success!",
       metadata: listProduct,
