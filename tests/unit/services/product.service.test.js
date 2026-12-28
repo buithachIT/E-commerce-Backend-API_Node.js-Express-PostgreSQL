@@ -91,3 +91,41 @@ describe("GET /product/find-all", () => {
     expect(params).toEqual([2, 4]);
   });
 });
+
+describe("product categories", () => {
+  test("filters find-all by category slug", async () => {
+    pool.query
+      .mockResolvedValueOnce({ rows: [{ id: 5, category_slug: "shoes" }] })
+      .mockResolvedValueOnce({ rows: [] });
+
+    await ProductFactory.findAllProducts({ category: "shoes", limit: 10 });
+
+    const [sql, params] = pool.query.mock.calls[1];
+    expect(sql).toContain("p.product_category_id = $1");
+    expect(params).toEqual([5, 10, 0]);
+  });
+
+  test.each(["unknown", ["shoes", "men"]])(
+    "find-all rejects category %p with 404",
+    async (category) => {
+      pool.query.mockResolvedValue({ rows: [] });
+      await expect(
+        ProductFactory.findAllProducts({ category }),
+      ).rejects.toBeInstanceOf(NotFoundError);
+    },
+  );
+
+  test.each([999, "5", 1.5, 0, 99999999999])(
+    "createProduct rejects category id %p before writing",
+    async (product_category_id) => {
+      pool.query.mockResolvedValue({ rows: [] });
+      await expect(
+        ProductFactory.createProduct("Clothing", {
+          product_category_id,
+          product_attributes: {},
+        }),
+      ).rejects.toThrow("Invalid product category!");
+      expect(mockClient.query).not.toHaveBeenCalled();
+    },
+  );
+});

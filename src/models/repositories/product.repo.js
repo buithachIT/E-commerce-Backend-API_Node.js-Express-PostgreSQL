@@ -15,6 +15,7 @@ const SELECTABLE_PRODUCT_COLUMNS = new Set([
   "product_quantity",
   "product_type",
   "product_shop",
+  "product_category_id",
   "is_draft",
   "is_published",
   "product_ratings_average",
@@ -27,6 +28,7 @@ const UPDATABLE_PRODUCT_COLUMNS = new Set([
   "product_price",
   "product_slug",
   "product_quantity",
+  "product_category_id",
   "is_draft",
   "is_published",
   "product_ratings_average",
@@ -166,6 +168,11 @@ const findAllProducts = async ({
   if (filter.product_type) {
     values.push(filter.product_type);
     whereClauses.push(`p.product_type = $${values.length}`);
+  }
+
+  if (filter.product_category_id) {
+    values.push(filter.product_category_id);
+    whereClauses.push(`p.product_category_id = $${values.length}`);
   }
 
   if (filter.product_shop) {

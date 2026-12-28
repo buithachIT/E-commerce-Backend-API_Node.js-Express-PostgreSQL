@@ -16,6 +16,7 @@ const {
   updateElectronicsRepo,
   updateClothingRepo,
 } = require("../models/repositories/product.repo");
+const CategoryService = require("./category.service");
 const { runInTransaction } = require("../helpers/async-handler");
 const { insertInventory } = require("../models/repositories/inventory.repo");
 
@@ -31,6 +32,7 @@ class ProductFactory {
     const globalProductId = uuidv7();
     if (!productClass)
       throw new BadRequestError(`Invalid product type: ${type}`);
+    await CategoryService.validateCategoryId(payload.product_category_id);
     return await new productClass(payload).createProduct({
       product_id: globalProductId,
     });
@@ -54,6 +56,7 @@ class ProductFactory {
     const productClass = ProductFactory.productRegistry[type];
     if (!productClass)
       throw new BadRequestError(`Invalid product type: ${type}`);
+    await CategoryService.validateCategoryId(payload.product_category_id);
 
     return await new productClass({}).updateProduct({
       productId,
@@ -81,14 +84,25 @@ class ProductFactory {
     limit = 50,
     sort = "ctime",
     page = 1,
-    filter = { is_published: true },
+    category,
   }) {
+    const filter = {};
+    if (category) {
+      const found = await CategoryService.getCategoryBySlug(category);
+      filter.product_category_id = found.id;
+    }
     return await findAllProducts({
       limit,
       sort,
       page,
       filter,
-      select: ["id", "product_name", "product_price", "product_thumb"],
+      select: [
+        "id",
+        "product_name",
+        "product_price",
+        "product_thumb",
+        "product_category_id",
+      ],
     });
   }
 
@@ -115,6 +129,7 @@ class Product {
     product_shop,
     product_attributes,
     product_attributes_id,
+    product_category_id,
   } = {}) {
     const targetSlug = product_slug || product_name;
     this.product_slug = targetSlug ? slugify(targetSlug, { lower: true }) : "";
@@ -130,6 +145,7 @@ class Product {
     this.product_shop = product_shop;
     this.product_attributes = product_attributes;
     this.product_attributes_id = null;
+    this.product_category_id = product_category_id;
   }
   //create new product
   async createProduct({ product_id, client }) {
@@ -146,8 +162,9 @@ class Product {
         is_published,
         product_quantity, 
         product_type, 
-        product_shop
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *
+        product_shop,
+        product_category_id
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *
     `;
 
     const values = [
@@ -163,6 +180,7 @@ class Product {
       this.product_quantity,
       this.product_type,
       this.product_shop,
+      this.product_category_id,
     ];
 
     const result = await client.query(createProductQuery, values);

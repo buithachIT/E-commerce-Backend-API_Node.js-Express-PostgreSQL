@@ -342,6 +342,7 @@ const options = {
                     product_description: { type: "string" },
                     product_price: { type: "number" },
                     product_quantity: { type: "integer" },
+                    product_category_id: { type: "integer", nullable: true },
                     product_type: {
                       type: "string",
                       enum: ["Electronics", "Clothing"],
@@ -384,6 +385,7 @@ const options = {
                     },
                     product_name: { type: "string" },
                     product_price: { type: "number" },
+                    product_category_id: { type: "integer", nullable: true },
                     product_attributes: { type: "object" },
                   },
                 },
@@ -441,6 +443,13 @@ const options = {
           responses: { 200: { description: "OK" } },
         },
       },
+      "/v1/api/category": {
+        get: {
+          tags: ["Category"],
+          summary: "Lấy danh sách thể loại (public)",
+          responses: { 200: { description: "OK" } },
+        },
+      },
       "/v1/api/product/find-all": {
         get: {
           tags: ["Product"],
@@ -456,8 +465,17 @@ const options = {
               in: "query",
               schema: { type: "integer", default: 1 },
             },
+            {
+              name: "category",
+              in: "query",
+              description: "category_slug lấy từ GET /v1/api/category",
+              schema: { type: "string", example: "women" },
+            },
           ],
-          responses: { 200: { description: "OK" } },
+          responses: {
+            200: { description: "OK" },
+            404: { description: "Không có thể loại này" },
+          },
         },
       },
       "/v1/api/product/search/{keySearch}": {
