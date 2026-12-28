@@ -259,6 +259,7 @@ Sample requests: `src/postman/access.post.http`
 | `docs/migrations/003_normalize_account_email.sql` | Migration: lowercase account emails |
 | `docs/migrations/004_products_missing_columns.sql` | Migration: product slug, publish state, rating and search columns |
 | `docs/migrations/005_categories.sql` | Migration: product categories |
+| `docs/migrations/006_discount_code_per_shop.sql` | Migration: voucher codes unique per shop |
 | `docs/schema.sql` | PostgreSQL schema |
 | `docs/requirements.md` | Business requirements |
 | `docs/architecture_db.md` | Why SQL over NoSQL |

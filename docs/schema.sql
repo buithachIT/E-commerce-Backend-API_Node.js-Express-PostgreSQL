@@ -143,7 +143,7 @@ CREATE TABLE discounts (
     discount_description TEXT,
     discount_type VARCHAR(50) NOT NULL DEFAULT 'fixed_amount',
     discount_value DECIMAL(12, 2) NOT NULL CHECK (discount_value >= 0),
-    discount_code VARCHAR(50) UNIQUE NOT NULL,
+    discount_code VARCHAR(50) NOT NULL,
     discount_start_date TIMESTAMP WITH TIME ZONE NOT NULL,
     discount_end_date TIMESTAMP WITH TIME ZONE NOT NULL,
     discount_max_uses INT NOT NULL DEFAULT 0 CHECK (discount_max_uses >= 0),
@@ -157,7 +157,10 @@ CREATE TABLE discounts (
     discount_apply_to VARCHAR(255) NOT NULL DEFAULT 'all' CHECK (discount_apply_to IN ('all', 'specific')),
     discount_product_ids UUID[] DEFAULT '{}',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+
+    -- Two shops may use the same code
+    CONSTRAINT unique_discount_shop_code UNIQUE (discount_shopId, discount_code)
 );
 
 

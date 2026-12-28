@@ -8,6 +8,9 @@ const {
 } = require("../models/repositories/discount.repo");
 const { findAllProducts } = require("../models/repositories/product.repo");
 
+const PG_UNIQUE_VIOLATION = "23505";
+const CODE_EXISTS_MESSAGE = "Discount code already exists for this shop";
+
 const getProductLineTotal = (product) => {
   const qty = product.quantity ?? product.product_quantity ?? 1;
   const price = Number(product.product_price) || 0;
@@ -72,11 +75,9 @@ class DiscountService {
       "SELECT * FROM discounts WHERE discount_code = $1 AND discount_shopId = $2",
       [code, shopId],
     );
-    if (
-      foundDiscount.rows.length > 0 &&
-      foundDiscount.rows[0].discount_is_active
-    ) {
-      throw new BadRequestError("Discount code already exists for this shop");
+    // Inactive codes count too: the database allows each code once per shop
+    if (foundDiscount.rows.length > 0) {
+      throw new BadRequestError(CODE_EXISTS_MESSAGE);
     }
 
     const createDiscountQuery = `
@@ -118,8 +119,14 @@ class DiscountService {
       0,
       max_uses_per_user || 0,
     ];
-    const newDiscount = await pool.query(createDiscountQuery, values);
-    return newDiscount.rows[0];
+    try {
+      const newDiscount = await pool.query(createDiscountQuery, values);
+      return newDiscount.rows[0];
+    } catch (error) {
+      // A second request can create the code after the check above
+      if (error.code !== PG_UNIQUE_VIOLATION) throw error;
+      throw new BadRequestError(CODE_EXISTS_MESSAGE);
+    }
   }
 
   static async getAllDiscountCodes(shopId) {
