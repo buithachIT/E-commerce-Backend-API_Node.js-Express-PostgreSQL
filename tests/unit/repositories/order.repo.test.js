@@ -1,8 +1,14 @@
 "use strict";
 
+jest.mock("../../../src/dbs/init.postgres", () => ({
+  pool: { query: jest.fn() },
+}));
+
+const { pool } = require("../../../src/dbs/init.postgres");
 const {
   createOrder,
   createOrderItems,
+  findOrdersByUser,
 } = require("../../../src/models/repositories/order.repo");
 
 describe("order.repo", () => {
@@ -74,5 +80,33 @@ describe("order.repo", () => {
     expect(result).toHaveLength(1);
     const [, params] = client.query.mock.calls[0];
     expect(params).toEqual(["order-1", "p1", "Phone", 50, 2, 100]);
+  });
+
+  test("findOrdersByUser groups items under their order", async () => {
+    pool.query
+      .mockResolvedValueOnce({ rows: [{ id: "o2" }, { id: "o1" }] })
+      .mockResolvedValueOnce({
+        rows: [
+          { order_id: "o1", product_id: "p1" },
+          { order_id: "o2", product_id: "p2" },
+          { order_id: "o1", product_id: "p3" },
+        ],
+      });
+
+    const result = await findOrdersByUser({ userId: 7, limit: 20, offset: 0 });
+
+    expect(pool.query.mock.calls[0][1]).toEqual([7, 20, 0]);
+    expect(result).toEqual([
+      { id: "o2", items: [{ product_id: "p2" }] },
+      { id: "o1", items: [{ product_id: "p1" }, { product_id: "p3" }] },
+    ]);
+  });
+
+  test("findOrdersByUser skips the items query without orders", async () => {
+    pool.query.mockResolvedValueOnce({ rows: [] });
+    await expect(
+      findOrdersByUser({ userId: 7, limit: 20, offset: 0 }),
+    ).resolves.toEqual([]);
+    expect(pool.query).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,7 +2,7 @@
 
 A RESTful backend for e-commerce workflows built with **Node.js, Express, and PostgreSQL**. The project uses a layered architecture and covers core domain features: authentication, products, cart, vouchers, and checkout with order placement.
 
-> **Note:** This is a learning/portfolio project. It is not a full production marketplace (payment gateway, shipping, and order management are not implemented yet).
+> **Note:** This is a learning/portfolio project. It is not a full production marketplace (payment gateway, shipping, and order status management are not implemented yet).
 
 ---
 
@@ -37,6 +37,9 @@ A RESTful backend for e-commerce workflows built with **Node.js, Express, and Po
 ### Checkout
 - **Order review** before placement: server-side pricing, cart/stock/shop validation, voucher application
 - **Place order** (`POST /checkout/order`): 1 shop = 1 order, stock deduction + snapshots in one Postgres transaction
+
+### Orders
+- Order history for the buyer, with items and prices as purchased
 
 ### Other
 - Swagger UI at `/api-docs`
@@ -215,11 +218,14 @@ After starting the server:
 | POST | `/v1/api/product` | Create product |
 | GET | `/v1/api/category` | List product categories |
 | GET | `/v1/api/product/find-all` | List published products (`limit`, `page`, `category=<slug>`) |
+| GET | `/v1/api/product/:product_id` | Published product detail |
+| GET | `/v1/api/product/manage/:product_id` | Own product detail, drafts included |
 | GET / POST / DELETE | `/v1/api/cart` | Cart operations |
 | POST / GET | `/v1/api/discount` | Voucher management |
 | POST | `/v1/api/discount/amount` | Calculate discount |
 | POST | `/v1/api/checkout/review` | Review order before checkout |
 | POST | `/v1/api/checkout/order` | Place order (1 shop = 1 order) |
+| GET | `/v1/api/order` | Order history of the signed-in buyer (`limit`, `page`) |
 
 Sample requests: `src/postman/access.post.http`
 

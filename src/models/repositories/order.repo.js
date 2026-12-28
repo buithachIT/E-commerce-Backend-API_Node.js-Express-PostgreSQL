@@ -1,5 +1,7 @@
 "use strict";
 
+const { pool } = require("../../dbs/init.postgres");
+
 const createOrder = async (
   client,
   {
@@ -69,7 +71,43 @@ const createOrderItems = async (client, orderId, items = []) => {
   return created;
 };
 
+const findOrdersByUser = async ({ userId, limit, offset }) => {
+  const orders = await pool.query(
+    `SELECT o.id, o.order_shop_id, a.user_name AS shop_name,
+            o.order_status, o.payment_status,
+            o.order_checkout, o.order_shipping, o.order_payment, o.created_at
+     FROM orders o
+     JOIN accounts a ON a.id = o.order_shop_id
+     WHERE o.order_user_id = $1
+     ORDER BY o.created_at DESC, o.id DESC
+     LIMIT $2 OFFSET $3`,
+    [userId, limit, offset],
+  );
+  if (!orders.rows.length) return [];
+
+  // Name and price are the values at purchase time; only the photo is current
+  const items = await pool.query(
+    `SELECT oi.order_id, oi.product_id, oi.product_name, oi.product_price,
+            oi.quantity, oi.total_price, p.product_thumb
+     FROM order_items oi
+     JOIN products p ON p.id = oi.product_id
+     WHERE oi.order_id = ANY($1::uuid[])
+     ORDER BY oi.created_at, oi.id`,
+    [orders.rows.map((order) => order.id)],
+  );
+
+  const itemsByOrder = new Map(orders.rows.map((order) => [order.id, []]));
+  for (const { order_id, ...item } of items.rows) {
+    itemsByOrder.get(order_id).push(item);
+  }
+  return orders.rows.map((order) => ({
+    ...order,
+    items: itemsByOrder.get(order.id),
+  }));
+};
+
 module.exports = {
   createOrder,
   createOrderItems,
+  findOrdersByUser,
 };

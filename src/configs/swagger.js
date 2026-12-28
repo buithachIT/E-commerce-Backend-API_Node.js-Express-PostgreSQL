@@ -360,7 +360,42 @@ const options = {
           responses: { 200: { description: "Tạo thành công" } },
         },
       },
+      "/v1/api/product/manage/{product_id}": {
+        get: {
+          tags: ["Product"],
+          summary: "Chi tiết sản phẩm của shop mình, kể cả draft (trang sửa)",
+          security: [{ ApiKeyAuth: [] }, { BearerAuth: [] }, { ClientId: [] }],
+          parameters: [
+            {
+              name: "product_id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          responses: {
+            200: { description: "OK" },
+            404: { description: "Không tồn tại hoặc thuộc shop khác" },
+          },
+        },
+      },
       "/v1/api/product/{product_id}": {
+        get: {
+          tags: ["Product"],
+          summary: "Chi tiết sản phẩm đã publish (public)",
+          parameters: [
+            {
+              name: "product_id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          responses: {
+            200: { description: "OK" },
+            404: { description: "Không tồn tại hoặc chưa publish" },
+          },
+        },
         patch: {
           tags: ["Product"],
           summary: "Cập nhật sản phẩm",
@@ -562,7 +597,10 @@ const options = {
               },
             },
           },
-          responses: { 200: { description: "Updated" } },
+          responses: {
+            200: { description: "Updated (quantity = 0 nếu item bị xóa)" },
+            404: { description: "Sản phẩm không có trong giỏ" },
+          },
         },
       },
       "/v1/api/cart/item/{productId}": {
@@ -747,6 +785,27 @@ const options = {
             },
             400: { description: "Stock / cart / validation error" },
           },
+        },
+      },
+
+      "/v1/api/order": {
+        get: {
+          tags: ["Order"],
+          summary: "Lịch sử đơn hàng của người mua, mới nhất trước",
+          security: [{ ApiKeyAuth: [] }, { BearerAuth: [] }, { ClientId: [] }],
+          parameters: [
+            {
+              name: "limit",
+              in: "query",
+              schema: { type: "integer", default: 20, maximum: 100 },
+            },
+            {
+              name: "page",
+              in: "query",
+              schema: { type: "integer", default: 1 },
+            },
+          ],
+          responses: { 200: { description: "orders[] kèm items" } },
         },
       },
 
