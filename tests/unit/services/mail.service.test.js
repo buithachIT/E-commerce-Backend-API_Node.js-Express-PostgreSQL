@@ -5,7 +5,13 @@ jest.mock("../../../src/configs/mail", () => ({ createMailTransporter: jest.fn()
 const MailService = require("../../../src/services/mail.service");
 const { createMailTransporter } = require("../../../src/configs/mail");
 
-const ENV_KEYS = ["MAIL_FROM", "SMTP_USER", "APP_URL", "PORT"];
+const ENV_KEYS = [
+  "MAIL_FROM",
+  "SMTP_USER",
+  "APP_URL",
+  "PORT",
+  "FRONTEND_URL",
+];
 const TO = "buyer@test.local";
 const TOKEN = "raw-token-123";
 
@@ -14,6 +20,8 @@ describe.each([
     method: "sendVerifyEmail",
     subject: "Verify your email",
     path: "/v1/api/shop/verify-email",
+    page: "/verify-email",
+    linkExpiry: "This link expires in 24 hours.",
     expiry: "This token expires in 24 hours.",
     htmlBody: `{"token":"${TOKEN}"}`,
   },
@@ -21,10 +29,12 @@ describe.each([
     method: "sendResetPasswordEmail",
     subject: "Reset your password",
     path: "/v1/api/shop/reset-password",
+    page: "/reset-password",
+    linkExpiry: "This link expires in 1 hour.",
     expiry: "This token expires in 1 hour.",
     htmlBody: `{"token":"${TOKEN}","newPassword":"your-new-password"}`,
   },
-])("MailService.$method", ({ method, subject, path, expiry, htmlBody }) => {
+])("MailService.$method", ({ method, subject, path, page, expiry, linkExpiry, htmlBody }) => {
   const originalEnv = {};
   let sendMail;
   let logSpy;
@@ -158,6 +168,34 @@ describe.each([
       await send();
 
       expectLink("http://localhost:3055");
+    });
+  });
+
+  describe("frontend link", () => {
+    test.each(["https://shop.test.local", "https://shop.test.local/"])(
+      "sends a clickable link when FRONTEND_URL is %s",
+      async (frontendUrl) => {
+        process.env.FRONTEND_URL = frontendUrl;
+
+        await send();
+
+        const link = `https://shop.test.local${page}?token=${TOKEN}`;
+        const { text, html } = sentMessage();
+        expect(text).toContain(link);
+        expect(text).toContain(linkExpiry);
+        expect(html).toContain(`<a href="${link}">`);
+        expect(html).toContain(linkExpiry);
+        expect(`${text}${html}`).not.toContain("POST ");
+      },
+    );
+
+    test("explains the API call when FRONTEND_URL is blank", async () => {
+      process.env.FRONTEND_URL = " ";
+
+      await send();
+
+      expectLink("http://localhost:3055");
+      expect(sentMessage().html).not.toContain("<a href");
     });
   });
 

@@ -8,6 +8,23 @@ const getFromAddress = () =>
 const getAppUrl = () =>
   process.env.APP_URL || `http://localhost:${process.env.PORT || 3055}`;
 
+// Null until FRONTEND_URL is set: emails then explain the API call instead
+const getFrontendLink = (path, token) => {
+  const baseUrl = process.env.FRONTEND_URL?.trim().replace(/\/+$/, "");
+  if (!baseUrl) return null;
+  return `${baseUrl}${path}?token=${encodeURIComponent(token)}`;
+};
+
+const buildLinkEmail = ({ intro, action, link, notes }) => ({
+  text: [intro, `${action}: ${link}`, ...notes].join("\n"),
+  html: `
+      <p>${intro}</p>
+      <p><a href="${link}">${action}</a></p>
+      <p>If the link does not work, copy this address into your browser:<br>${link}</p>
+      ${notes.map((note) => `<p>${note}</p>`).join("\n      ")}
+    `,
+});
+
 class MailService {
   static async #send({ to, subject, text, html }) {
     const transporter = createMailTransporter();
@@ -30,6 +47,17 @@ class MailService {
   static async sendVerifyEmail({ to, token }) {
     const appUrl = getAppUrl();
     const subject = "Verify your email";
+    const link = getFrontendLink("/verify-email", token);
+    if (link) {
+      const content = buildLinkEmail({
+        intro: "Welcome! Please verify your email.",
+        action: "Verify email",
+        link,
+        notes: ["This link expires in 24 hours."],
+      });
+      return this.#send({ to, subject, ...content });
+    }
+
     const text = [
       "Welcome! Please verify your email.",
       `Token: ${token}`,
@@ -51,6 +79,20 @@ class MailService {
   static async sendResetPasswordEmail({ to, token }) {
     const appUrl = getAppUrl();
     const subject = "Reset your password";
+    const link = getFrontendLink("/reset-password", token);
+    if (link) {
+      const content = buildLinkEmail({
+        intro: "You requested a password reset.",
+        action: "Reset password",
+        link,
+        notes: [
+          "This link expires in 1 hour.",
+          "If you did not request this, ignore this email.",
+        ],
+      });
+      return this.#send({ to, subject, ...content });
+    }
+
     const text = [
       "You requested a password reset.",
       `Token: ${token}`,

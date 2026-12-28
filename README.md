@@ -131,6 +131,10 @@ SMTP_PASS=your_app_password
 MAIL_FROM=noreply@yourapp.com
 
 APP_URL=http://localhost:3055
+
+# Optional: emails link to /verify-email and /reset-password on this site.
+# If empty, emails contain the token and the API call instead.
+FRONTEND_URL=
 ```
 
 > All `/v1/api/*` routes require a valid `x-api-key` header. Seed an API key via `docs/schema.sql`.

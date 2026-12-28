@@ -57,6 +57,8 @@ nano .env
 NODE_ENV=production
 PORT=3055
 APP_URL=https://api-ecommerce.nasbui.site
+# Frontend URL for links in emails (empty = emails contain the token)
+FRONTEND_URL=
 
 PROD_DB_HOST=postgres
 PROD_DB_PORT=5432

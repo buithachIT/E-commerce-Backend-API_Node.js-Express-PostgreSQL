@@ -17,14 +17,6 @@ const createTokenPair = async (payload, publicKey, privateKey) => {
       expiresIn: "7 days",
     });
 
-    //verify using public token
-    JWT.verify(accessToken, publicKey, (err, decoded) => {
-      if (err) {
-        console.log(`error verify ::`, err);
-      } else {
-        console.log(`decoded token::`, decoded);
-      }
-    });
     return { accessToken, refreshToken };
   } catch (error) {
     console.error("CREATE_TOKEN_PAIR_ERROR:", error.message);
