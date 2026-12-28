@@ -43,10 +43,12 @@ class CartService {
            p.product_name,
            p.product_price,
            p.product_thumb,
-           p.product_shop
+           p.product_shop,
+           a.user_name AS shop_name
     FROM cart c
     JOIN cart_items ci ON c.id = ci.cart_id
     JOIN products p ON p.id = ci.product_id
+    JOIN accounts a ON a.id = p.product_shop
     WHERE c.cart_userid = $1 AND c.cart_state = 'active'`;
 
     const listItemsUserCart = await pool.query(getListItemUserCartQuery, [

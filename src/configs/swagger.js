@@ -534,7 +534,7 @@ const options = {
           tags: ["Cart"],
           summary: "Lấy giỏ hàng",
           security: [{ ApiKeyAuth: [] }, { BearerAuth: [] }, { ClientId: [] }],
-          responses: { 200: { description: "Danh sách item trong cart" } },
+          responses: { 200: { description: "Danh sách item trong cart, kèm product_shop và shop_name" } },
         },
         delete: {
           tags: ["Cart"],
