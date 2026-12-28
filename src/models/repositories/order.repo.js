@@ -71,17 +71,41 @@ const createOrderItems = async (client, orderId, items = []) => {
   return created;
 };
 
-const findOrdersByUser = async ({ userId, limit, offset }) => {
+// Pass userId or shopId: it limits the result to that account's orders
+const findOrders = async ({
+  userId,
+  shopId,
+  orderId,
+  status,
+  limit = 1,
+  offset = 0,
+}) => {
+  const values = [];
+  const conditions = [];
+  const addCondition = (column, value) => {
+    if (value === undefined) return;
+    values.push(value);
+    conditions.push(`${column} = $${values.length}`);
+  };
+  addCondition("o.order_user_id", userId);
+  addCondition("o.order_shop_id", shopId);
+  addCondition("o.id", orderId);
+  addCondition("o.order_status", status);
+  values.push(limit, offset);
+
   const orders = await pool.query(
-    `SELECT o.id, o.order_shop_id, a.user_name AS shop_name,
+    `SELECT o.id, o.order_shop_id, shop.user_name AS shop_name,
+            o.order_user_id, buyer.user_name AS buyer_name,
             o.order_status, o.payment_status,
-            o.order_checkout, o.order_shipping, o.order_payment, o.created_at
+            o.order_checkout, o.order_shipping, o.order_payment,
+            o.created_at, o.updated_at
      FROM orders o
-     JOIN accounts a ON a.id = o.order_shop_id
-     WHERE o.order_user_id = $1
+     JOIN accounts shop ON shop.id = o.order_shop_id
+     JOIN accounts buyer ON buyer.id = o.order_user_id
+     WHERE ${conditions.join(" AND ")}
      ORDER BY o.created_at DESC, o.id DESC
-     LIMIT $2 OFFSET $3`,
-    [userId, limit, offset],
+     LIMIT $${values.length - 1} OFFSET $${values.length}`,
+    values,
   );
   if (!orders.rows.length) return [];
 
@@ -106,8 +130,50 @@ const findOrdersByUser = async ({ userId, limit, offset }) => {
   }));
 };
 
+// Holds the order until the transaction ends, so two status changes cannot
+// both start from the same status
+const lockOrder = async (client, orderId) => {
+  const result = await client.query(
+    `SELECT id, order_user_id, order_shop_id, order_status, payment_status,
+            order_checkout, order_payment
+     FROM orders
+     WHERE id = $1
+     FOR UPDATE`,
+    [orderId],
+  );
+  return result.rows[0] || null;
+};
+
+const updateOrderStatus = async (
+  client,
+  { orderId, orderStatus, paymentStatus },
+) => {
+  await client.query(
+    `UPDATE orders
+     SET order_status = $2, payment_status = $3, updated_at = NOW()
+     WHERE id = $1`,
+    [orderId, orderStatus, paymentStatus],
+  );
+};
+
+// Sorted by product: every transaction must lock products in the same order
+const findOrderItemQuantities = async (client, orderId) => {
+  const result = await client.query(
+    `SELECT product_id, SUM(quantity)::int AS quantity
+     FROM order_items
+     WHERE order_id = $1
+     GROUP BY product_id
+     ORDER BY product_id`,
+    [orderId],
+  );
+  return result.rows;
+};
+
 module.exports = {
   createOrder,
   createOrderItems,
-  findOrdersByUser,
+  findOrders,
+  lockOrder,
+  updateOrderStatus,
+  findOrderItemQuantities,
 };

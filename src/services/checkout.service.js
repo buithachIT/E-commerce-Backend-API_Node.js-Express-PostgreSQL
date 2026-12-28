@@ -20,6 +20,20 @@ const {
 } = require("../models/repositories/discount.repo");
 const DiscountService = require("./discount.service");
 
+const toProductKey = (item) => String(item.productId).toLowerCase();
+
+// Orders and cancellations must lock rows in the same order, or two of them
+// can wait for each other (deadlock): by shop, then by product
+const sortForLocking = (shopOrders) =>
+  shopOrders
+    .map((shopOrder) => ({
+      ...shopOrder,
+      item_products: [...shopOrder.item_products].sort((a, b) =>
+        toProductKey(a) < toProductKey(b) ? -1 : 1,
+      ),
+    }))
+    .sort((a, b) => Number(a.shopId) - Number(b.shopId));
+
 class CheckoutService {
   static async #buildCheckedProducts({
     cartId,
@@ -238,7 +252,7 @@ class CheckoutService {
       const orders = [];
       const orderedProductIds = [];
 
-      for (const shopOrder of shopOrders) {
+      for (const shopOrder of sortForLocking(shopOrders)) {
         for (const item of shopOrder.item_products) {
           await deductStock(client, {
             productId: item.productId,

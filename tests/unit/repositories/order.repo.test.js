@@ -8,7 +8,7 @@ const { pool } = require("../../../src/dbs/init.postgres");
 const {
   createOrder,
   createOrderItems,
-  findOrdersByUser,
+  findOrders,
 } = require("../../../src/models/repositories/order.repo");
 
 describe("order.repo", () => {
@@ -82,7 +82,7 @@ describe("order.repo", () => {
     expect(params).toEqual(["order-1", "p1", "Phone", 50, 2, 100]);
   });
 
-  test("findOrdersByUser groups items under their order", async () => {
+  test("findOrders groups items under their order", async () => {
     pool.query
       .mockResolvedValueOnce({ rows: [{ id: "o2" }, { id: "o1" }] })
       .mockResolvedValueOnce({
@@ -93,7 +93,7 @@ describe("order.repo", () => {
         ],
       });
 
-    const result = await findOrdersByUser({ userId: 7, limit: 20, offset: 0 });
+    const result = await findOrders({ userId: 7, limit: 20, offset: 0 });
 
     expect(pool.query.mock.calls[0][1]).toEqual([7, 20, 0]);
     expect(result).toEqual([
@@ -102,10 +102,10 @@ describe("order.repo", () => {
     ]);
   });
 
-  test("findOrdersByUser skips the items query without orders", async () => {
+  test("findOrders skips the items query without orders", async () => {
     pool.query.mockResolvedValueOnce({ rows: [] });
     await expect(
-      findOrdersByUser({ userId: 7, limit: 20, offset: 0 }),
+      findOrders({ userId: 7, limit: 20, offset: 0 }),
     ).resolves.toEqual([]);
     expect(pool.query).toHaveBeenCalledTimes(1);
   });

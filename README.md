@@ -2,7 +2,7 @@
 
 A RESTful backend for e-commerce workflows built with **Node.js, Express, and PostgreSQL**. The project uses a layered architecture and covers core domain features: authentication, products, cart, vouchers, and checkout with order placement.
 
-> **Note:** This is a learning/portfolio project. It is not a full production marketplace (payment gateway, shipping, and order status management are not implemented yet).
+> **Note:** This is a learning/portfolio project. It is not a full production marketplace (payment gateway and shipping integration are not implemented yet).
 
 ---
 
@@ -39,7 +39,10 @@ A RESTful backend for e-commerce workflows built with **Node.js, Express, and Po
 - **Place order** (`POST /checkout/order`): 1 shop = 1 order, stock deduction + snapshots in one Postgres transaction
 
 ### Orders
-- Order history for the buyer, with items and prices as purchased
+- Order history and detail for the buyer, with items and prices as purchased
+- Shop order list and status flow: `pending → confirmed → shipped → delivered`
+- Cancel (buyer: `pending`; shop: until shipped) returns stock and voucher uses in one transaction
+- Cash-on-delivery orders become `paid` when delivered
 
 ### Other
 - Swagger UI at `/api-docs`
@@ -226,6 +229,10 @@ After starting the server:
 | POST | `/v1/api/checkout/review` | Review order before checkout |
 | POST | `/v1/api/checkout/order` | Place order (1 shop = 1 order) |
 | GET | `/v1/api/order` | Order history of the signed-in buyer (`limit`, `page`) |
+| GET | `/v1/api/order/:order_id` | Order detail for the buyer |
+| POST | `/v1/api/order/:order_id/cancel` | Buyer cancels a pending order |
+| GET | `/v1/api/order/shop` | Orders received by the shop (`status`, `limit`, `page`) |
+| PATCH | `/v1/api/order/shop/:order_id/status` | Shop changes the order status |
 
 Sample requests: `src/postman/access.post.http`
 

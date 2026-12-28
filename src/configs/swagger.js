@@ -808,6 +808,114 @@ const options = {
           responses: { 200: { description: "orders[] kèm items" } },
         },
       },
+      "/v1/api/order/{order_id}": {
+        get: {
+          tags: ["Order"],
+          summary: "Chi tiết một đơn của người mua",
+          security: [{ ApiKeyAuth: [] }, { BearerAuth: [] }, { ClientId: [] }],
+          parameters: [
+            {
+              name: "order_id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          responses: {
+            200: { description: "OK" },
+            404: { description: "Không tồn tại hoặc của người khác" },
+          },
+        },
+      },
+      "/v1/api/order/{order_id}/cancel": {
+        post: {
+          tags: ["Order"],
+          summary: "Người mua hủy đơn (chỉ khi pending), hoàn kho và voucher",
+          security: [{ ApiKeyAuth: [] }, { BearerAuth: [] }, { ClientId: [] }],
+          parameters: [
+            {
+              name: "order_id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          responses: {
+            200: { description: "Đã hủy" },
+            404: { description: "Không tồn tại hoặc của người khác" },
+            409: { description: "Đơn không còn pending" },
+          },
+        },
+      },
+      "/v1/api/order/shop": {
+        get: {
+          tags: ["Order"],
+          summary: "Các đơn khách đặt ở shop mình, mới nhất trước",
+          security: [{ ApiKeyAuth: [] }, { BearerAuth: [] }, { ClientId: [] }],
+          parameters: [
+            {
+              name: "status",
+              in: "query",
+              schema: {
+                type: "string",
+                enum: ["pending", "confirmed", "shipped", "delivered", "cancelled"],
+              },
+            },
+            {
+              name: "limit",
+              in: "query",
+              schema: { type: "integer", default: 20, maximum: 100 },
+            },
+            {
+              name: "page",
+              in: "query",
+              schema: { type: "integer", default: 1 },
+            },
+          ],
+          responses: { 200: { description: "orders[] kèm items" } },
+        },
+      },
+      "/v1/api/order/shop/{order_id}/status": {
+        patch: {
+          tags: ["Order"],
+          summary: "Shop đổi trạng thái đơn",
+          description:
+            "pending → confirmed → shipped → delivered. Hủy được khi pending hoặc confirmed " +
+            "(hoàn kho và voucher). Đơn COD tự thành paid khi delivered.",
+          security: [{ ApiKeyAuth: [] }, { BearerAuth: [] }, { ClientId: [] }],
+          parameters: [
+            {
+              name: "order_id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["status"],
+                  properties: {
+                    status: {
+                      type: "string",
+                      enum: ["confirmed", "shipped", "delivered", "cancelled"],
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            200: { description: "Updated" },
+            400: { description: "Trạng thái không hợp lệ" },
+            404: { description: "Không tồn tại hoặc của shop khác" },
+            409: { description: "Không được chuyển từ trạng thái hiện tại" },
+          },
+        },
+      },
 
       "/v1/api/discount": {
         post: {

@@ -156,9 +156,27 @@ const incrementDiscountUsage = async (client, { code, shopId, userId }) => {
   return result.rows[0] || null;
 };
 
+// Gọi trong TX hủy đơn: trả lại đúng 1 lượt. Không dùng ARRAY_REMOVE vì nó xóa
+// mọi lần user này đã dùng voucher, kể cả ở những đơn không bị hủy.
+const decrementDiscountUsage = async (client, { code, shopId, userId }) => {
+  await client.query(
+    `UPDATE discounts
+     SET discount_used_count = GREATEST(discount_used_count - 1, 0),
+         discount_users_used =
+           discount_users_used[:ARRAY_POSITION(discount_users_used, $3::varchar) - 1]
+           || discount_users_used[ARRAY_POSITION(discount_users_used, $3::varchar) + 1:],
+         updated_at = NOW()
+     WHERE discount_code = $1
+       AND discount_shopId = $2
+       AND $3::varchar = ANY(discount_users_used)`,
+    [code, Number(shopId), String(userId)],
+  );
+};
+
 module.exports = {
   findAllDiscountCodesSelect,
   findAllDiscountCodesUnSelect,
   checkDiscountCodeExists,
   incrementDiscountUsage,
+  decrementDiscountUsage,
 };

@@ -100,6 +100,22 @@ const deductStock = async (client, { productId, quantity }) => {
   };
 };
 
+// Opposite of deductStock; locks product then inventory, like deductStock
+const restoreStock = async (client, { productId, quantity }) => {
+  await client.query(
+    `UPDATE products
+     SET product_quantity = product_quantity + $1, updated_at = NOW()
+     WHERE id = $2`,
+    [quantity, productId],
+  );
+  await client.query(
+    `UPDATE inventories
+     SET inven_stock = inven_stock + $1, updated_at = NOW()
+     WHERE inven_product_id = $2`,
+    [quantity, productId],
+  );
+};
+
 const reservationInventory = async ({ productId, quantity, quatity, cartId }) => {
   const qty = quantity ?? quatity;
   return runInTransaction(pool, async (client) => {
@@ -125,5 +141,6 @@ module.exports = {
   insertInventory,
   setInventoryStock,
   deductStock,
+  restoreStock,
   reservationInventory,
 };
