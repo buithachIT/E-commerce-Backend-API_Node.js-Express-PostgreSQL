@@ -20,6 +20,7 @@ A RESTful backend for e-commerce workflows built with **Node.js, Express, and Po
 - Create products by type: **Electronics**, **Clothing** (Factory pattern)
 - Update, publish / unpublish, draft / published listings
 - Full-text search and public product listing
+- Categories: list, assign to products, filter the product listing
 - Inventory row created on product creation
 
 ### Cart
@@ -153,6 +154,14 @@ Or with your own PostgreSQL:
 psql -U postgres -d ecommerce -f docs/schema.sql
 ```
 
+Optional sample data (development only), a demo shop with 24 published products:
+
+```bash
+npm run seed
+```
+
+Sample photos come from [Unsplash](https://unsplash.com) under the [Unsplash License](https://unsplash.com/license).
+
 See also: `docs/schema.sql`, `docs/architecture_db.md`.
 
 ### 4. Run the server
@@ -204,7 +213,8 @@ After starting the server:
 | POST | `/v1/api/shop/resend-verification` | Resend verification email |
 | GET | `/v1/api/shop/me` | Get current user profile |
 | POST | `/v1/api/product` | Create product |
-| GET | `/v1/api/product/find-all` | List published products |
+| GET | `/v1/api/category` | List product categories |
+| GET | `/v1/api/product/find-all` | List published products (`limit`, `page`, `category=<slug>`) |
 | GET / POST / DELETE | `/v1/api/cart` | Cart operations |
 | POST / GET | `/v1/api/discount` | Voucher management |
 | POST | `/v1/api/discount/amount` | Calculate discount |
@@ -242,6 +252,7 @@ Sample requests: `src/postman/access.post.http`
 | `docs/migrations/001_account_email_auth.sql` | Migration: email verify + reset columns |
 | `docs/migrations/003_normalize_account_email.sql` | Migration: lowercase account emails |
 | `docs/migrations/004_products_missing_columns.sql` | Migration: product slug, publish state, rating and search columns |
+| `docs/migrations/005_categories.sql` | Migration: product categories |
 | `docs/schema.sql` | PostgreSQL schema |
 | `docs/requirements.md` | Business requirements |
 | `docs/architecture_db.md` | Why SQL over NoSQL |
