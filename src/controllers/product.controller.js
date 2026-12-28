@@ -79,6 +79,23 @@ class ProductController {
       metadata: listProduct,
     });
   };
+  getProductDetail = async (req, res, next) => {
+    OK.send(res, {
+      message: "Get product success!",
+      metadata: await ProductFactory.getProductDetail({
+        product_id: req.params.product_id,
+      }),
+    });
+  };
+  getOwnProductDetail = async (req, res, next) => {
+    OK.send(res, {
+      message: "Get product success!",
+      metadata: await ProductFactory.getProductDetail({
+        product_id: req.params.product_id,
+        product_shop: req.user.userId,
+      }),
+    });
+  };
   findAllProduct = async (req, res, next) => {
     const { limit, page, sort, category } = req.query;
     const listProduct = await ProductFactory.findAllProducts({

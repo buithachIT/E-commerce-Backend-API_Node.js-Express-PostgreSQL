@@ -25,6 +25,17 @@ const insertInventory = async ({
   return result.rows[0];
 };
 
+// Call in the transaction that sets products.product_quantity: orders check
+// both numbers, so they must stay equal
+const setInventoryStock = async ({ client, productId, stock }) => {
+  await client.query(
+    `UPDATE inventories
+     SET inven_stock = $1, updated_at = NOW()
+     WHERE inven_product_id = $2`,
+    [stock, productId],
+  );
+};
+
 const deductStock = async (client, { productId, quantity }) => {
   const numQuantity = Number(quantity);
   if (!productId || numQuantity <= 0) {
@@ -112,6 +123,7 @@ const reservationInventory = async ({ productId, quantity, quatity, cartId }) =>
 
 module.exports = {
   insertInventory,
+  setInventoryStock,
   deductStock,
   reservationInventory,
 };

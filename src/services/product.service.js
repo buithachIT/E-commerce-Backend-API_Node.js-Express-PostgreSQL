@@ -2,7 +2,7 @@
 
 const { BadRequestError, NotFoundError } = require("../core/error.response");
 const { pool } = require("../dbs/init.postgres");
-const { v7: uuidv7 } = require("uuid");
+const { v7: uuidv7, validate: isUuid } = require("uuid");
 const slugify = require("slugify");
 const {
   findAllPublishedProductByShop,
@@ -11,6 +11,7 @@ const {
   unPublishProductByShop,
   searchProductByUser,
   findAllProducts,
+  findProductDetail,
   lockProductOfShop,
   updateProductRepo,
   updateElectronicsRepo,
@@ -18,7 +19,10 @@ const {
 } = require("../models/repositories/product.repo");
 const CategoryService = require("./category.service");
 const { runInTransaction } = require("../helpers/async-handler");
-const { insertInventory } = require("../models/repositories/inventory.repo");
+const {
+  insertInventory,
+  setInventoryStock,
+} = require("../models/repositories/inventory.repo");
 
 class ProductFactory {
   static productRegistry = {};
@@ -104,6 +108,18 @@ class ProductFactory {
         "product_category_id",
       ],
     });
+  }
+
+  static async getProductDetail({ product_id, product_shop }) {
+    // Postgres raises an error for an id that is not a UUID
+    const product = isUuid(product_id)
+      ? await findProductDetail({
+          productId: product_id,
+          productShop: product_shop,
+        })
+      : null;
+    if (!product) throw new NotFoundError("Product not found!");
+    return product;
   }
 
   static async findProducts({ keySearch }) {
@@ -208,6 +224,16 @@ class Product {
   }
   //update product
   async updateProduct({ productId, payload, client }) {
+    const { product_quantity: quantity } = payload;
+    if (quantity !== undefined) {
+      if (!Number.isInteger(quantity) || quantity < 0) {
+        throw new BadRequestError(
+          "product_quantity must be a non-negative integer!",
+        );
+      }
+      await setInventoryStock({ client, productId, stock: quantity });
+    }
+
     return await updateProductRepo({
       productId,
       productShop: payload.product_shop,

@@ -9,7 +9,10 @@ jest.mock("../../../src/helpers/async-handler", () => ({
 }));
 
 // uuid ships ES modules only, which Jest cannot parse without a transform
-jest.mock("uuid", () => ({ v7: jest.fn() }));
+jest.mock("uuid", () => ({
+  v7: jest.fn(),
+  validate: jest.fn((id) => id !== "not-a-uuid"),
+}));
 
 const { pool } = require("../../../src/dbs/init.postgres");
 const { ProductFactory } = require("../../../src/services/product.service");
@@ -54,6 +57,35 @@ describe("ProductFactory.updateProduct", () => {
     expect(sql).toContain("WHERE id = $2 AND product_shop = $3");
     expect(params).toEqual([50, PRODUCT_ID, 24]);
   });
+
+  test("sets the inventory stock together with the quantity", async () => {
+    mockClient.query.mockResolvedValue({ rows: [{ id: PRODUCT_ID }] });
+
+    await ProductFactory.updateProduct("Clothing", PRODUCT_ID, {
+      product_shop: 24,
+      product_quantity: 50,
+    });
+
+    const call = mockClient.query.mock.calls.find(([sql]) =>
+      sql.includes("UPDATE inventories"),
+    );
+    expect(call[1]).toEqual([50, PRODUCT_ID]);
+    mockClient.query.mockReset();
+  });
+
+  test.each([-1, 1.5, "5", null])(
+    "rejects product_quantity %p",
+    async (product_quantity) => {
+      mockClient.query.mockResolvedValueOnce({ rows: [{ id: PRODUCT_ID }] });
+      await expect(
+        ProductFactory.updateProduct("Clothing", PRODUCT_ID, {
+          product_shop: 24,
+          product_quantity,
+        }),
+      ).rejects.toThrow("product_quantity must be a non-negative integer!");
+      expect(mockClient.query).toHaveBeenCalledTimes(1);
+    },
+  );
 
   test("keeps the product fields when only attributes change", async () => {
     mockClient.query
@@ -128,4 +160,36 @@ describe("product categories", () => {
       expect(mockClient.query).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("ProductFactory.getProductDetail", () => {
+  test("public detail only finds published products", async () => {
+    pool.query.mockResolvedValueOnce({ rows: [{ id: PRODUCT_ID }] });
+    await ProductFactory.getProductDetail({ product_id: PRODUCT_ID });
+
+    const [sql, params] = pool.query.mock.calls[0];
+    expect(sql).toContain("p.is_published = TRUE");
+    expect(params).toEqual([PRODUCT_ID]);
+  });
+
+  test("shop detail only finds the shop's own products", async () => {
+    pool.query.mockResolvedValueOnce({ rows: [] });
+    await expect(
+      ProductFactory.getProductDetail({
+        product_id: PRODUCT_ID,
+        product_shop: 24,
+      }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+
+    const [sql, params] = pool.query.mock.calls[0];
+    expect(sql).toContain("p.product_shop = $2");
+    expect(params).toEqual([PRODUCT_ID, 24]);
+  });
+
+  test("answers 404 for an id that is not a UUID, without a query", async () => {
+    await expect(
+      ProductFactory.getProductDetail({ product_id: "not-a-uuid" }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    expect(pool.query).not.toHaveBeenCalled();
+  });
 });

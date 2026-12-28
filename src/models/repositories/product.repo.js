@@ -308,6 +308,31 @@ const getProductById = async ({ product_id }) => {
   return result.rows[0];
 };
 
+// Leave productShop out for the public page: only published products are found.
+// Pass it for the edit page: finds that shop's own products, drafts included.
+const findProductDetail = async ({ productId, productShop }) => {
+  const isPublic = productShop === undefined;
+  const result = await pool.query(
+    `SELECT p.id, p.product_name, p.product_thumb, p.product_description,
+            p.product_price, p.product_quantity, p.product_type, p.product_shop,
+            p.product_slug, p.product_ratings_average, p.is_draft, p.is_published,
+            p.product_category_id, c.category_name, c.category_slug,
+            a.user_name AS shop_name,
+            COALESCE(to_jsonb(e), to_jsonb(cl)) - 'id' - 'product_shop'
+              AS product_attributes,
+            p.created_at, p.updated_at
+     FROM products p
+     JOIN accounts a ON a.id = p.product_shop
+     LEFT JOIN categories c ON c.id = p.product_category_id
+     LEFT JOIN electronics_products e ON e.id = p.id
+     LEFT JOIN clothing_products cl ON cl.id = p.id
+     WHERE p.id = $1
+       AND ${isPublic ? "p.is_published = TRUE" : "p.product_shop = $2"}`,
+    isPublic ? [productId] : [productId, productShop],
+  );
+  return result.rows[0] || null;
+};
+
 const getProductsByIds = async (productIds = []) => {
   if (!productIds.length) return [];
 
@@ -333,5 +358,6 @@ module.exports = {
   updateElectronicsRepo,
   updateClothingRepo,
   getProductById,
+  findProductDetail,
   getProductsByIds,
 };

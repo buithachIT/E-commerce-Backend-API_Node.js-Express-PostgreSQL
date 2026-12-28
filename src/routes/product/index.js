@@ -11,6 +11,8 @@ router.get(
   asyncHandler(productController.getListSearchProduct),
 );
 router.get("/find-all", asyncHandler(productController.findAllProduct));
+// Keep after the other public one-segment routes, or it would catch them
+router.get("/:product_id", asyncHandler(productController.getProductDetail));
 //authentication
 router.use(authenticationV2);
 
@@ -27,6 +29,10 @@ router.put(
 );
 
 // QUERY //
+router.get(
+  "/manage/:product_id",
+  asyncHandler(productController.getOwnProductDetail),
+);
 router.get("/drafts/all", asyncHandler(productController.getAllDraftsForShop));
 router.get(
   "/published/all",
