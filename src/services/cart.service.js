@@ -14,8 +14,8 @@ class CartService {
     if (!product_id) {
       throw new BadRequestError("product_id is required!");
     }
-    if (!quantity || quantity <= 0) {
-      throw new BadRequestError("quantity must be greater than 0!");
+    if (!Number.isInteger(quantity) || quantity <= 0) {
+      throw new BadRequestError("quantity must be a positive integer!");
     }
 
     const foundProduct = await getProductById({ product_id });
@@ -42,7 +42,8 @@ class CartService {
            ci.created_at as item_added_at,
            p.product_name,
            p.product_price,
-           p.product_thumb
+           p.product_thumb,
+           p.product_shop
     FROM cart c
     JOIN cart_items ci ON c.id = ci.cart_id
     JOIN products p ON p.id = ci.product_id
@@ -97,6 +98,9 @@ class CartService {
     if (old_quantity == null) {
       throw new BadRequestError("old_quantity is required!");
     }
+    if (!Number.isInteger(old_quantity)) {
+      throw new BadRequestError("old_quantity must be an integer!");
+    }
 
     if (quantity === 0) {
       return deleteUserCartItem({ userId, productId: product_id });
@@ -104,7 +108,12 @@ class CartService {
 
     await this.#validateProductForCart({ product_id, quantity });
 
-    return updateUserCartQuantity({ userId, product });
+    const updated = await updateUserCartQuantity({ userId, product });
+    if (!updated) {
+      throw new NotFoundError("Cart item not found!");
+    }
+
+    return updated;
   }
 
   static async deleteCartItem({ userId, productId }) {

@@ -13,8 +13,8 @@ class CartController {
     OK.send(res, {
       message: "Added to cart!",
       metadata: await CartService.addToCart({
-        userId: req.user.userId,
         ...req.body,
+        userId: req.user.userId,
       }),
     });
   };
@@ -23,8 +23,8 @@ class CartController {
     OK.send(res, {
       message: "Updated cart quantity!",
       metadata: await CartService.updateCartQuantity({
-        userId: req.user.userId,
         ...req.body,
+        userId: req.user.userId,
       }),
     });
   };

@@ -35,31 +35,25 @@ const updateUserCartQuantity = async ({ userId, product = {} }) => {
 
   const cartId = await getOrCreateCartId(userId);
 
-  const upsertQuery = `
-    INSERT INTO cart_items (cart_id, product_id, quantity)
-    VALUES ($1, $2, $3)
-    ON CONFLICT (cart_id, product_id)
-    DO UPDATE SET 
-      quantity = cart_items.quantity + EXCLUDED.quantity,
-      updated_at = NOW()
-    RETURNING *;
-  `;
+  // Not an upsert: its INSERT part would break CHECK (quantity > 0) when the
+  // delta is negative, before ON CONFLICT is reached
+  const updated = await pool.query(
+    `UPDATE cart_items
+     SET quantity = quantity + $3, updated_at = NOW()
+     WHERE cart_id = $1 AND product_id = $2 AND quantity + $3 > 0
+     RETURNING *`,
+    [cartId, product_id, deltaQuantity],
+  );
+  if (updated.rows[0]) return updated.rows[0];
 
-  const result = await pool.query(upsertQuery, [
-    cartId,
-    product_id,
-    deltaQuantity,
-  ]);
-
-  if (result.rows[0] && result.rows[0].quantity <= 0) {
-    await pool.query(
-      `DELETE FROM cart_items WHERE cart_id = $1 AND product_id = $2;`,
-      [cartId, product_id],
-    );
-    return { ...result.rows[0], quantity: 0 };
-  }
-
-  return result.rows[0];
+  // Either nothing would be left, or the product is not in the cart (null)
+  const deleted = await pool.query(
+    `DELETE FROM cart_items
+     WHERE cart_id = $1 AND product_id = $2 AND quantity + $3 <= 0
+     RETURNING *`,
+    [cartId, product_id, deltaQuantity],
+  );
+  return deleted.rows[0] ? { ...deleted.rows[0], quantity: 0 } : null;
 };
 
 const deleteUserCartItem = async ({ userId, productId }) => {
