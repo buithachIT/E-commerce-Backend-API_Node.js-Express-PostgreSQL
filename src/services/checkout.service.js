@@ -117,10 +117,16 @@ class CheckoutService {
   }) {
     let totalDiscount = 0;
     const appliedDiscounts = [];
+    const seenCodes = new Set();
 
     for (const discount of shop_discounts) {
       const code = discount.code || discount;
       if (!code) continue;
+
+      if (seenCodes.has(String(code))) {
+        throw new BadRequestError(`Discount code ${code} is duplicated!`);
+      }
+      seenCodes.add(String(code));
 
       const discountResult = await DiscountService.getDiscountAmount({
         code,
@@ -157,6 +163,7 @@ class CheckoutService {
     }
 
     const shop_order_ids_new = [];
+    const seenShopIds = new Set();
     const checkout_order = {
       totalPrice: 0,
       feeShip: 0,
@@ -170,6 +177,11 @@ class CheckoutService {
       if (!shopId) {
         throw new BadRequestError("shopId is required in shop_order_ids!");
       }
+      // 1 shop = 1 order; splitting a shop would apply its voucher twice
+      if (seenShopIds.has(Number(shopId))) {
+        throw new BadRequestError(`Shop ${shopId} is duplicated!`);
+      }
+      seenShopIds.add(Number(shopId));
 
       const checkedProducts = await this.#buildCheckedProducts({
         cartId,
@@ -262,11 +274,17 @@ class CheckoutService {
 
         for (const discount of shopOrder.shop_discounts || []) {
           if (!discount.code) continue;
-          await incrementDiscountUsage(client, {
+          const usedDiscount = await incrementDiscountUsage(client, {
             code: discount.code,
             shopId: shopOrder.shopId,
             userId,
           });
+          // Another order took the last use after the review: roll back
+          if (!usedDiscount) {
+            throw new BadRequestError(
+              `Discount code ${discount.code} is no longer available!`,
+            );
+          }
         }
 
         orders.push({ ...order, items });

@@ -131,6 +131,8 @@ const checkDiscountCodeExists = async (code, shopId) => {
 };
 
 // Gọi trong place-order TX: +1 lần dùng voucher + ghi userId vào mảng users_used
+// Giới hạn được kiểm tra ngay trong UPDATE: request đến sau phải chờ row lock,
+// rồi Postgres xét lại WHERE với số lượt dùng mới nhất. Trả về null nếu hết lượt.
 const incrementDiscountUsage = async (client, { code, shopId, userId }) => {
   const result = await client.query(
     `UPDATE discounts
@@ -140,6 +142,14 @@ const incrementDiscountUsage = async (client, { code, shopId, userId }) => {
      WHERE discount_code = $1
        AND discount_shopId = $2
        AND discount_is_active = TRUE
+       AND NOW() BETWEEN discount_start_date AND discount_end_date
+       AND (discount_max_uses = 0 OR discount_used_count < discount_max_uses)
+       AND (
+         discount_max_uses_per_user = 0
+         OR COALESCE(
+              CARDINALITY(ARRAY_POSITIONS(discount_users_used, $3::varchar)), 0
+            ) < discount_max_uses_per_user
+       )
      RETURNING id, discount_code, discount_used_count`,
     [code, Number(shopId), String(userId)],
   );

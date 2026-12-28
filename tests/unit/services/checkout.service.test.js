@@ -33,6 +33,10 @@ const {
   getCartItemsByProductIds,
 } = require("../../../src/models/repositories/cart.repo");
 const { getProductsByIds } = require("../../../src/models/repositories/product.repo");
+const {
+  incrementDiscountUsage,
+} = require("../../../src/models/repositories/discount.repo");
+const { createOrder } = require("../../../src/models/repositories/order.repo");
 const DiscountService = require("../../../src/services/discount.service");
 const { BadRequestError, NotFoundError } = require("../../../src/core/error.response");
 
@@ -118,5 +122,64 @@ describe("CheckoutService.checkoutReviewOrder", () => {
       price: 100,
       totalPrice: 200,
     });
+  });
+});
+
+describe("CheckoutService vouchers", () => {
+  const order = (overrides = {}) => ({
+    shopId: 24,
+    shop_discounts: [{ code: "SALE20" }],
+    item_products: [{ productId: PRODUCT_ID, quantity: 1 }],
+    ...overrides,
+  });
+  const placeOrder = (shop_order_ids) =>
+    CheckoutService.orderByUser({ cartId: 1, userId: 7, shop_order_ids });
+
+  beforeEach(() => {
+    findActiveCartByIdAndUser.mockResolvedValue({ id: 1 });
+    getProductsByIds.mockResolvedValue([
+      {
+        id: PRODUCT_ID,
+        product_name: "Phone",
+        product_price: 100,
+        product_quantity: 5,
+        product_shop: 24,
+        is_published: true,
+        is_draft: false,
+      },
+    ]);
+    getCartItemsByProductIds.mockResolvedValue([
+      { product_id: PRODUCT_ID, quantity: 2 },
+    ]);
+    DiscountService.getDiscountAmount.mockResolvedValue({ discountAmount: 20 });
+    createOrder.mockResolvedValue({ id: "order-1" });
+  });
+
+  test("rejects the same code twice", async () => {
+    await expect(
+      placeOrder([order({ shop_discounts: [{ code: "SALE20" }, "SALE20"] })]),
+    ).rejects.toThrow("Discount code SALE20 is duplicated!");
+    expect(createOrder).not.toHaveBeenCalled();
+  });
+
+  test("rejects the same shop twice", async () => {
+    await expect(
+      placeOrder([order(), order({ shopId: "24" })]),
+    ).rejects.toThrow("Shop 24 is duplicated!");
+    expect(createOrder).not.toHaveBeenCalled();
+  });
+
+  test("fails the order when the voucher ran out after the review", async () => {
+    incrementDiscountUsage.mockResolvedValue(null);
+    await expect(placeOrder([order()])).rejects.toThrow(
+      "Discount code SALE20 is no longer available!",
+    );
+  });
+
+  test("places the order when the voucher use is recorded", async () => {
+    incrementDiscountUsage.mockResolvedValue({ id: 1 });
+    const result = await placeOrder([order()]);
+    expect(result.orders).toHaveLength(1);
+    expect(result.checkout_order.totalCheckout).toBe(80);
   });
 });
