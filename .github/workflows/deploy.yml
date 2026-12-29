@@ -1,10 +1,12 @@
 name: Deploy production
 
-# Manual only while there is no VPS. To deploy on every push again, add:
-#   push:
-#     branches: [main, master]
+# Runs after CI passes on main, or manually from the GitHub Actions UI.
 on:
-  workflow_dispatch: # manual run from GitHub Actions UI
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: deploy-production
@@ -14,8 +16,11 @@ jobs:
   deploy:
     name: Deploy to VPS
     runs-on: ubuntu-latest
-    # Wait for CI on the same commit when both run (optional safety)
-    needs: []
+    # Only pushes that passed CI: pull requests must never trigger a deploy
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
 
     steps:
       - name: Checkout
