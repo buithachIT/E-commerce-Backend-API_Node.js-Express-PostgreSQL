@@ -1,8 +1,16 @@
-# E-commerce Backend API
+# NasShop Backend API
 
-A RESTful backend for e-commerce workflows built with **Node.js, Express, and PostgreSQL**. The project uses a layered architecture and covers core domain features: authentication, products, cart, vouchers, and checkout with order placement.
+REST API for NasShop, a full-stack e-commerce app, built with **Node.js, Express 5 and PostgreSQL**. It covers accounts, products, cart, vouchers, checkout and orders.
 
-> **Note:** This is a learning/portfolio project. It is not a full production marketplace (payment gateway and shipping integration are not implemented yet).
+**[Live demo](https://nasshop.nasbui.site)** · **[API docs (Swagger)](https://api-ecommerce.nasbui.site/api-docs/)** · **[Frontend repo](https://github.com/buithachIT/E-commerce-Frontend-Nextjs_Shadcn_Tanstack_Zustand)**
+
+## Technical highlights
+
+- **No overselling.** Checkout locks each product row (`SELECT ... FOR UPDATE`) and deducts stock in the same transaction that creates the order. Rows are always locked in the same order to avoid deadlocks.
+- **Prices come from the server.** Totals and voucher discounts are recalculated at checkout, so they never depend on what the client sends.
+- **Vouchers cannot be overused.** Usage limits are checked and updated in one SQL statement inside the order transaction. If the last use is already taken, the whole order rolls back.
+- **Stolen refresh tokens are detected.** Refresh tokens rotate on every use, and reusing an old one ends the session.
+- **Tested and deployed automatically.** Unit tests and a Docker build run on every push, and `main` is deployed to a VPS after they pass.
 
 ---
 
@@ -62,7 +70,8 @@ A RESTful backend for e-commerce workflows built with **Node.js, Express, and Po
 - [x] `orderByUser`: create order + deduct stock + complete cart (single transaction)
 - [ ] Redis lock + inventory reservation
 - [x] Unit tests (Jest — stock deduct, order repo, checkout review)
-- [x] Docker + GitHub Actions deployment to a VPS (see [docs/DEPLOY.md](docs/DEPLOY.md)) — no live demo at the moment
+- [x] Docker + GitHub Actions deployment to a VPS (see [docs/DEPLOY.md](docs/DEPLOY.md))
+- [ ] Online payment and shipping integration
 
 ---
 
@@ -101,7 +110,7 @@ Request flow: **Route → Controller → Service → Repository → PostgreSQL**
 
 ## Getting started
 
-See also: [Deploy & CI/CD](docs/DEPLOY.md) — Cloudflare + **Nginx Proxy Manager** + VPS. There is no live demo at the moment; run the project locally with the steps below.
+See also: [Deploy & CI/CD](docs/DEPLOY.md) — Cloudflare + **Nginx Proxy Manager** + VPS.
 
 ### Prerequisites
 - Node.js 18+
@@ -268,20 +277,17 @@ Sample requests: `src/postman/access.post.http`
 | `docs/migrations/005_categories.sql` | Migration: product categories |
 | `docs/migrations/006_discount_code_per_shop.sql` | Migration: voucher codes unique per shop |
 | `docs/schema.sql` | PostgreSQL schema |
-| `docs/requirements.md` | Business requirements |
 | `docs/architecture_db.md` | Why SQL over NoSQL |
-| `docs/jwt-middleware.md` | JWT middleware notes |
 
 ---
 
 ## Developer notes
 
-- Stock is currently validated against `products.product_quantity`; the `inventories` table is prepared for reservation-based stock.
-- `cart_state` supports multiple values, but the app currently uses `active` only. Order lifecycle statuses will live in the **Order** module.
+- Placing an order deducts stock from both `products.product_quantity` and `inventories.inven_stock`. Reservation-based stock is not implemented yet.
 - Some discount service methods (`delete`, `cancel`) exist but are not exposed as routes yet.
 
 ---
 
 ## License
 
-ISC — learning / portfolio project.
+ISC
